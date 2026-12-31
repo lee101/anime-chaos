@@ -1,0 +1,418 @@
+#debrief {
+  --edge: max(6vw, 50vw - 936 * var(--unit));
+  --small: max(12px, 18 * var(--unit));
+  --muted: #c2d1d6;
+  --rule: 1px solid #fff8e740;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--edge) 5vh;
+  color: var(--foam);
+  pointer-events: none;
+  font: 500 max(14px, 22 * var(--unit))/1.4 var(--type);
+  font-variant-numeric: tabular-nums;
+  background:
+    linear-gradient(90deg, #060e16f5, #07111bd9 21%, #07111b4a 47%, #07111be0 76%, #060e16f5),
+    linear-gradient(0deg, #030a11ab, transparent 45%, #030a1140);
+}
+#debrief :is(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+#debrief:not([data-device='pad']) .db-pad,
+#debrief[data-device='pad'] .db-keys {
+  display: none;
+}
+#debrief .db-label {
+  color: var(--glint);
+  font-size: var(--small);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+#debrief .db-orders {
+  width: min(42vw, 610 * var(--unit));
+}
+#debrief .db-location {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  color: var(--foam);
+}
+#debrief .db-titan::before {
+  content: '/';
+  color: var(--signal);
+  margin-right: 0.9em;
+}
+#debrief h1,
+#debrief .db-score,
+#debrief .db-controls h2 {
+  font: 800 max(52px, 106 * var(--unit))/1 var(--display);
+  font-stretch: condensed;
+  transform: skewX(-10deg);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  margin: 0.12em 0 0;
+}
+#debrief nav {
+  display: grid;
+  gap: calc(6 * var(--unit));
+  width: min(100%, 392 * var(--unit));
+  margin: calc(54 * var(--unit)) 0 calc(64 * var(--unit));
+}
+#debrief nav:has(button:nth-child(4):not([hidden])) {
+  margin-block: calc(34 * var(--unit));
+}
+#debrief .db-earned:not(:empty) {
+  margin-top: 1.3em;
+  color: #ffcd78;
+  font-weight: 650;
+}
+#debrief nav button {
+  position: relative;
+  isolation: isolate;
+  padding: 0 0 0 7%;
+  height: max(38px, 74 * var(--unit));
+  color: #e0e5e3;
+  font: 700 max(18px, 32 * var(--unit))/1 var(--display);
+  text-transform: uppercase;
+  text-align: left;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  outline: none;
+}
+#debrief nav button.db-resolution {
+  font-size: max(14px, 26 * var(--unit));
+}
+#debrief nav:has(button:nth-child(5):not([hidden])) {
+  margin-block: min(1.6vh, 20px);
+}
+#debrief nav button:not(.db-current)::before {
+  opacity: 0;
+}
+#debrief .db-brief {
+  text-shadow: var(--shadow);
+}
+#debrief .db-progress {
+  margin-bottom: 0.5em;
+}
+#debrief .db-goal {
+  margin-bottom: 0.25em;
+  font-size: max(19px, 30 * var(--unit));
+  line-height: 1.1;
+}
+#debrief p {
+  color: var(--muted);
+  white-space: pre-line;
+}
+#debrief :is(.db-threshold, .db-optional) {
+  font-size: 0.92em;
+  margin-top: 0.35em;
+}
+#debrief .db-optional,
+#debrief p strong {
+  color: var(--glint);
+}
+#debrief :is(.db-controls, .db-result) {
+  width: min(39vw, 475 * var(--unit));
+}
+#debrief .db-controls header,
+#debrief dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6em;
+}
+#debrief .db-controls header {
+  flex-wrap: wrap;
+}
+#debrief .db-controls h2 {
+  font-size: max(22px, 39 * var(--unit));
+}
+#debrief dl {
+  margin-top: 0.9em;
+  padding-top: 0.55em;
+  border-top: var(--rule);
+}
+#debrief dl > div {
+  align-items: center;
+  line-height: 1.86;
+  font-size: max(14px, 24 * var(--unit));
+}
+#debrief small {
+  margin-left: 0.65em;
+  font-size: 0.74em;
+  color: var(--muted);
+}
+#debrief dd {
+  color: var(--glint);
+  font-weight: 650;
+  white-space: nowrap;
+}
+#debrief .db-controls dd {
+  color: var(--foam);
+  text-transform: uppercase;
+  font-size: 0.74em;
+  letter-spacing: 0.065em;
+  padding: 0.25em 0.45em;
+  background: #e6f5ff17;
+  border-bottom: 1px solid #fff8e76b;
+  line-height: 1.05;
+}
+#debrief .db-controls p,
+#debrief .db-payout p {
+  font-size: var(--small);
+  margin-top: 0.55em;
+}
+#debrief .db-score {
+  color: var(--foam);
+  margin-bottom: 0.22em;
+}
+#debrief .db-best {
+  margin-bottom: 0.5em;
+}
+#debrief .db-payout {
+  border-top: var(--rule);
+  padding-top: 1em;
+}
+#debrief table {
+  border-spacing: 0;
+  width: 100%;
+  font-size: max(14px, 24 * var(--unit));
+  line-height: 2.15;
+  text-align: left;
+}
+#debrief :is(th, td) {
+  white-space: nowrap;
+  padding: 0;
+}
+#debrief th {
+  font-weight: 550;
+}
+#debrief :is(th, td):last-child {
+  text-align: right;
+  font-weight: 700;
+}
+#debrief td:nth-child(2) {
+  font-size: 0.87em;
+  color: var(--muted);
+}
+#debrief .db-payout p {
+  border-top: var(--rule);
+  padding-top: 0.8em;
+}
+@media (max-width: 1150px) {
+  #debrief :is(.db-controls, .db-result) {
+    width: 38vw;
+  }
+  #debrief .db-orders {
+    width: 42vw;
+  }
+}
+@media (max-height: 600px) {
+  #debrief .db-controls {
+    width: min(39vw, 300px);
+  }
+  #debrief nav {
+    margin-block: 3vh;
+  }
+  #debrief dl {
+    margin-top: 0.5em;
+    padding-top: 0.25em;
+  }
+  #debrief dl > div {
+    line-height: 1.65;
+  }
+}
+/* Keep the footer in flow with the two panels, including when device
+   legends or a long result need a second line. */
+@media (max-width: 760px), (max-height: 520px) {
+  #debrief {
+    --edge: clamp(12px, 3.5vw, 28px);
+    display: grid;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 53fr);
+    gap: 2vh 4vw;
+    align-content: space-evenly;
+    padding-block: max(8px, 2vh);
+    font-size: clamp(13px, 2.1vh, 15px);
+    line-height: 1.25;
+    overflow: auto;
+    pointer-events: auto;
+  }
+  #debrief :is(.db-orders, .db-controls, .db-result) {
+    width: auto;
+    min-width: 0;
+  }
+  #debrief .db-label {
+    letter-spacing: 0.07em;
+  }
+  #debrief .db-location {
+    flex-wrap: wrap;
+    gap: 0.35em;
+  }
+  #debrief .db-titan::before {
+    margin-right: 0.35em;
+  }
+  #debrief :is(h1, .db-score) {
+    font-size: clamp(30px, 6vh, 52px);
+  }
+  #debrief .db-goal {
+    font-size: 1.2em;
+  }
+  #debrief .db-orders nav {
+    width: min(100%, 220px);
+    margin-block: 2.5vh;
+    gap: 2px;
+  }
+  #debrief nav button {
+    height: clamp(27px, 6vh, 42px);
+    font-size: clamp(16px, 2.45vh, 20px);
+  }
+  #debrief dl > div {
+    font-size: 1em;
+  }
+  #debrief .db-controls dd {
+    font-size: max(10px, 0.75em);
+    letter-spacing: 0.03em;
+  }
+  #debrief table {
+    font-size: 13px;
+  }
+  #debrief[role='dialog'] footer {
+    position: static;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0.6em 1.25em;
+    justify-content: center;
+  }
+}
+/* Short landscape needs the same paired control lists as portrait.
+   Keep the throw instructions and any counter cue full width. */
+@media (max-width: 550px) and (min-height: 480px), (min-width: 550px) and (max-height: 440px) {
+  #debrief .db-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: min(4vw, 1em);
+  }
+  #debrief .db-controls :is(header, p, dl:last-of-type) {
+    grid-column: 1 / -1;
+  }
+  #debrief .db-controls small {
+    display: block;
+    line-height: 1.2;
+    margin: 0 0 0.25em;
+    font-size: 11px;
+    text-wrap: balance;
+  }
+  #debrief[data-device='pad'] .db-controls small:has(> .db-keys:only-child) {
+    display: none;
+  }
+  #debrief .db-controls dl > div {
+    gap: 0.3em;
+  }
+  #debrief .db-controls dl:first-of-type {
+    display: grid;
+    align-content: space-between;
+  }
+  /* Give the second line the full column under the key, too. */
+  #debrief .db-controls dl:first-of-type > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 0;
+  }
+  #debrief .db-controls dl:first-of-type dt {
+    display: contents;
+  }
+  #debrief .db-controls dl:first-of-type small {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+}
+@media (max-width: 550px) and (min-height: 480px) {
+  #debrief {
+    grid-template-columns: minmax(0, 1fr);
+    background: linear-gradient(#05101ce8, #07111bcf 35%, #06111bf5);
+  }
+  #debrief .db-orders {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4vw;
+    align-items: start;
+    row-gap: 2vh;
+  }
+  #debrief .db-orders header {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8em;
+  }
+  #debrief .db-orders nav {
+    margin: 0;
+  }
+  #debrief nav button {
+    font-size: clamp(14px, 4.35vw, 20px);
+  }
+  #debrief[role='dialog'] footer {
+    gap: 0.55em 0.75em;
+  }
+}
+@media (max-width: 360px) {
+  #debrief[role='dialog'] footer {
+    font-size: 11px;
+    gap: 0.5em;
+  }
+}
+@media (max-width: 550px) and (max-height: 600px) {
+  #debrief {
+    padding-block: 8px;
+    row-gap: 8px;
+  }
+  #debrief .db-orders {
+    row-gap: 8px;
+  }
+  #debrief .db-controls p {
+    margin-top: 0.35em;
+  }
+}
+@media (max-height: 440px) {
+  #debrief {
+    padding-block: 6px;
+    row-gap: 6px;
+    line-height: 1.15;
+  }
+  #debrief .db-controls dl > div {
+    line-height: 1.39;
+  }
+  #debrief .db-controls dl {
+    margin-top: 0.3em;
+    padding-top: 0.1em;
+  }
+  #debrief .db-controls h2 {
+    font-size: 19px;
+  }
+  #debrief .db-controls p {
+    margin-top: 0.25em;
+  }
+  #debrief .db-orders nav {
+    margin-block: 1.5vh;
+  }
+  #debrief .db-progress {
+    margin-bottom: 0.2em;
+  }
+  #debrief table {
+    line-height: 1.65;
+  }
+  #debrief .db-earned:not(:empty) {
+    margin-top: 0.5em;
+  }
+}
+
+@media (forced-colors: active) {
+  #debrief button.db-current {
+    outline: 2px solid Highlight;
+  }
+}

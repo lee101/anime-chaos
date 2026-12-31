@@ -1,0 +1,755 @@
+:root {
+  color-scheme: dark;
+  --bone: #fff9ec;
+  --signal: #ff583d;
+  --foam: #fff8e7;
+  --glint: #91dedf;
+  --type: 'Bahnschrift', 'Arial Narrow', 'Segoe UI', sans-serif;
+  --display: Impact, 'Bahnschrift Condensed', 'Arial Narrow', var(--type);
+  --unit: min(0.09259259vh, 0.06510417vw);
+  --ink: #0b1c23;
+  --inset: 4vmin;
+  --shadow: 0 1px 3px #021116, 0 2px 9px #031218cf;
+  background: var(--ink);
+  color: var(--bone);
+  font: 500 clamp(14px, 1.85vh, 24px)/1.3 var(--type);
+  font-variant-numeric: tabular-nums;
+}
+
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+}
+#sea {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  outline: none;
+  touch-action: none;
+}
+#sea.inspect {
+  cursor: crosshair;
+}
+#sea.dragging {
+  cursor: grabbing;
+}
+#hud,
+#viewer,
+#metrics {
+  position: fixed;
+  pointer-events: none;
+  text-shadow: var(--shadow);
+}
+#hud,
+#viewer {
+  inset: 0;
+}
+.gestures::before,
+.instruments::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -7rem;
+  background: radial-gradient(ellipse, #03141ca8, transparent 73%);
+}
+#selection,
+#debrief,
+#instruments,
+#signals,
+#chart {
+  position: fixed;
+  inset: 0;
+}
+#signals,
+#chart,
+#instruments {
+  pointer-events: none;
+}
+#selection,
+#debrief {
+  isolation: isolate;
+}
+#selection strong,
+#selection .departure button,
+#debrief h1,
+#debrief .db-score,
+#debrief .db-controls h2,
+#debrief nav button,
+#signals .sig-score strong {
+  font-synthesis-weight: none;
+}
+#sight {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(30px, 3.8vh, 62px);
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+#sight svg {
+  display: block;
+  overflow: visible;
+  fill: var(--bone);
+}
+#sight circle {
+  stroke: #071820c9;
+  stroke-width: 0.95;
+}
+#ticks {
+  fill: none;
+  stroke: #071820d9;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: center;
+  opacity: 0.92;
+}
+#ticks use {
+  stroke: var(--bone);
+  stroke-width: 1.35;
+}
+#charge {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+}
+/* Rotate the painted right semicircle into a fixed left window. Mirror
+   the whole window at the centreline for the other half of the sweep. */
+#charge > div {
+  position: absolute;
+  inset: 0 50% 0 0;
+  overflow: clip;
+}
+#charge > div:last-child {
+  transform-origin: right;
+  transform: scaleX(-1);
+}
+#charge .arc {
+  width: 200%;
+  height: 100%;
+  will-change: transform;
+}
+#charge svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ff704b;
+  stroke-width: 1.9;
+}
+#hud[data-power='charging'] #charge {
+  opacity: 1;
+}
+#hud[data-power='charging'] #ticks {
+  opacity: 0;
+}
+#hud[data-power='channeling'] circle {
+  opacity: 0;
+}
+#hud.obstructed[data-power='channeling'] #sight circle {
+  fill: none;
+  stroke: var(--bone);
+  opacity: 0.9;
+  r: 2.3px;
+}
+#hud.live[data-power='channeling'] #charge {
+  transition: opacity 75ms ease-out;
+}
+#hud[data-power='channeling'] #ticks {
+  transform: scale(1.35);
+  stroke-width: 2.6;
+}
+#hud[data-power='channeling'] #ticks use {
+  stroke-width: 1;
+}
+#range:not(:empty) {
+  position: absolute;
+  left: 115%;
+  top: 105%;
+  /* Give changing captions their own backing, including glyph overhang and shadow. */
+  width: max-content;
+  contain: layout paint;
+  overflow-clip-margin: 2em;
+  will-change: transform;
+  padding: 0.08em 0.36em 0.14em;
+  font-size: max(11px, 0.7rem);
+  font-weight: 600;
+  white-space: nowrap;
+  background: #071820ce;
+}
+#hud[data-contact='miss'] #range {
+  color: #ffcfb6;
+}
+#hud[data-contact='debris'] #range {
+  color: #a3fff5;
+}
+#intercept {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(9px, 1.05vh, 16px);
+  aspect-ratio: 1;
+  color: var(--bone);
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+#intercept svg {
+  display: block;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4.5;
+  overflow: visible;
+}
+#intercept use {
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+#intercept.blocked path {
+  fill: currentColor;
+}
+#intercept.blocked,
+#hud[data-contact='debris'] #intercept {
+  width: clamp(11px, 1.28vh, 20px);
+  color: #83fff1;
+}
+.gestures {
+  position: absolute;
+  bottom: var(--inset);
+  left: 4vw;
+  font-size: 0.91rem;
+}
+#guide {
+  position: absolute;
+  font: 600 max(12px, 17 * var(--unit))/1.5 var(--type);
+  bottom: 26vh;
+  left: 3.3vw;
+  white-space: nowrap;
+  color: var(--foam);
+  padding: 0.26em 0.6em;
+  background: linear-gradient(90deg, #04101ac4, #04101a70 92%, transparent);
+}
+#look {
+  font-size: 0.94em;
+  font-weight: 500;
+  color: var(--glint);
+}
+.callout {
+  display: block;
+  text-transform: uppercase;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-bottom: 0.4rem;
+}
+.callout::before {
+  content: '';
+  display: inline-block;
+  width: 0.38em;
+  height: 0.87em;
+  background: var(--signal);
+  margin-right: 0.5em;
+  transform: skewX(-24deg);
+}
+#guide > span,
+.gestures span {
+  display: inline-block;
+  white-space: nowrap;
+  margin-right: 1.2em;
+}
+#guide b,
+.gestures b {
+  margin-right: 0.2em;
+}
+.instruments {
+  position: absolute;
+  left: 4vw;
+  top: var(--inset);
+  width: min(16rem, 92vw);
+  pointer-events: auto;
+  font-size: 0.9rem;
+}
+.instruments::before {
+  inset: -15rem -8rem -7rem -14rem;
+  background: radial-gradient(ellipse, #021017eb 17%, transparent 71%);
+  pointer-events: none;
+}
+select,
+input {
+  width: 100%;
+  font: inherit;
+}
+select {
+  color: inherit;
+  background: #0a1c23dc;
+  border: none;
+  border-bottom: 1px solid #fff9eca3;
+  padding: 0.48em 0.25em;
+  margin-bottom: 0.8em;
+}
+input {
+  margin: 0.4em 0 0.65em;
+  cursor: pointer;
+  accent-color: var(--signal);
+}
+output {
+  float: right;
+  font-weight: bold;
+}
+.actions {
+  display: flex;
+  align-items: baseline;
+  gap: 1em;
+}
+:is(#viewer, #notice) button {
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0.25em 0;
+  border-bottom: 2px solid var(--signal);
+  cursor: pointer;
+  text-shadow: var(--shadow);
+}
+:is(#viewer, #notice) button:is(:hover, :focus-visible) {
+  border-color: currentColor;
+}
+#detached {
+  margin-left: auto;
+  font-size: 0.9em;
+}
+.lab-tools {
+  display: flex;
+  margin: 0.1em 0 0.9em;
+  border: 1px solid #97c8cb73;
+  background: #06151ccc;
+}
+.lab-tools label {
+  position: relative;
+  flex: 1;
+  padding: 0.5em 0;
+  text-align: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+.lab-tools input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+}
+.lab-tools label:has(:checked) {
+  background: var(--glint);
+  color: var(--ink);
+  text-shadow: none;
+}
+.lab-tools label:has(:focus-visible) {
+  outline: 2px solid var(--foam);
+  outline-offset: 2px;
+  z-index: 1;
+}
+#lab-tip {
+  margin: 0 0 0.7em;
+  font-size: 0.94em;
+}
+#bay {
+  position: absolute;
+  left: 4vw;
+  bottom: calc(var(--inset) + 2.6rem);
+  padding: 0.65em 0.9em;
+  background: #081a22ea;
+  border-left: 3px solid var(--glint);
+  font-size: clamp(13px, 1.6vh, 20px);
+  line-height: 1.5;
+}
+#bay strong {
+  color: var(--glint);
+}
+#bay .differential {
+  color: #ffc583;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-height: 560px), (max-width: 610px) {
+  #viewer .gestures {
+    display: none;
+  }
+  #bay {
+    bottom: var(--inset);
+  }
+}
+@media (max-height: 560px) {
+  #viewer .instruments {
+    max-height: calc(100vh - 2 * var(--inset));
+    overflow: auto;
+  }
+  #bay {
+    left: auto;
+    right: 4vw;
+  }
+}
+#metrics {
+  left: 4vw;
+  top: var(--inset);
+  box-sizing: border-box;
+  width: 47ch;
+  max-width: 92vw;
+  max-height: 82vh;
+  overflow: clip;
+  margin: 0;
+  background: #05131dcf;
+  padding: 0.7em 1em;
+  border-left: 2px solid var(--signal);
+  font:
+    clamp(10px, min(1.32vh, 0.95vw), 18px)/1.32 Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#viewer:not([hidden]) ~ #metrics {
+  left: auto;
+  right: 4vw;
+}
+#hud:not([hidden]) ~ #metrics {
+  top: 20vh;
+  left: 3.3vw;
+  max-height: 73vh;
+}
+#follow:empty {
+  display: none;
+}
+#follow {
+  left: 3.3vw;
+  top: calc(var(--inset) + max(58px, 94 * var(--unit)));
+  font-size: max(11px, 16 * var(--unit));
+}
+#follow::before {
+  content: '';
+  display: inline-block;
+  margin-right: 0.65em;
+  width: 0.74em;
+  height: 0.74em;
+  vertical-align: -0.09em;
+  color: var(--glint);
+  border: 2px solid;
+  border-radius: 2px;
+  clip-path: polygon(
+    0 0,
+    35% 0,
+    35% 35%,
+    65% 35%,
+    65% 0,
+    100% 0,
+    100% 35%,
+    65% 35%,
+    65% 65%,
+    100% 65%,
+    100% 100%,
+    65% 100%,
+    65% 65%,
+    35% 65%,
+    35% 100%,
+    0 100%,
+    0 65%,
+    35% 65%,
+    35% 35%,
+    0 35%
+  );
+}
+#arena {
+  position: fixed;
+  inset: var(--inset) 3.3vw auto;
+  display: flex;
+  justify-content: space-between;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: max(12px, 20 * var(--unit));
+}
+#arena::before,
+#arena::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -16vh auto auto -18vw;
+  background: radial-gradient(ellipse, #03101adb 8%, transparent 68%);
+  width: 54vw;
+  height: 42vh;
+}
+#arena::after {
+  inset: -16vh -17vw auto auto;
+}
+#arena-score b,
+#challenger strong {
+  display: block;
+  font: 800 max(24px, 40 * var(--unit))/1 var(--display);
+  transform: skewX(-10deg);
+}
+#arena-score span {
+  display: block;
+  color: var(--glint);
+  margin-top: 0.35em;
+  font-size: 0.88em;
+  letter-spacing: 0.1em;
+}
+#challenger {
+  width: min(46vw, max(248px, 480 * var(--unit)));
+  text-align: right;
+}
+#challenger > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 1em;
+}
+#challenger b {
+  margin-left: auto;
+}
+#range-to-rival {
+  color: #f3e3db;
+  text-transform: none;
+}
+#challenger .enemy-bar {
+  height: max(6px, 12 * var(--unit));
+  margin-block: 0.5em 0.65em;
+  background: #1c0a12c4;
+  border: 2px solid #100c11bc;
+  transform: skewX(-13deg);
+}
+#challenger .enemy-bar i,
+#replay .rail i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: var(--signal);
+}
+#challenger .enemy-bar i {
+  transform-origin: right;
+  background: linear-gradient(#ff9676, #ff593e 44%);
+}
+#highlight,
+#tell:not(:empty) {
+  display: inline-block;
+  padding: 0.28em 0.66em;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  font-size: max(11px, 17 * var(--unit));
+  color: var(--foam);
+  background: #101320cf;
+  border-right: 0.26em solid var(--signal);
+}
+#tell.opening {
+  color: var(--glint);
+  border-color: currentColor;
+}
+#highlight {
+  position: fixed;
+  top: var(--inset);
+  left: 50%;
+  transform: translateX(-50%);
+  text-transform: uppercase;
+  border: 0;
+  border-left: 0.26em solid var(--glint);
+}
+#highlight span::before {
+  content: ' · ';
+}
+
+/* Under the score, replay and follow have their own lane. Neither changes
+   the reading order or width of the opponent's name, HP or bearing. */
+@media (max-width: 770px) {
+  #hud {
+    --caption: calc(var(--inset) + 48px);
+  }
+  #hud :is(#highlight, #follow) {
+    top: var(--caption);
+    left: 3.3vw;
+    transform: none;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+  #hud:has(> #follow:not(:empty)) > #highlight {
+    top: calc(var(--caption) + 24px);
+  }
+  #challenger > div:first-child {
+    gap: 0.55em;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 540px) {
+  #arena {
+    letter-spacing: 0.015em;
+  }
+  #arena-score b,
+  #challenger strong {
+    font-size: clamp(18px, 5.5vw, 24px);
+  }
+  #arena-score span {
+    letter-spacing: 0.03em;
+  }
+  #challenger {
+    width: 51vw;
+  }
+  #challenger > div:first-child {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0 0.3em;
+  }
+  #challenger strong {
+    grid-row: 1 / 3;
+    text-align: left;
+  }
+  #challenger b {
+    grid-area: 1 / 2;
+  }
+  #challenger .enemy-bar {
+    margin-block: 0.3em 0.45em;
+  }
+  #hud :is(#highlight, #follow) {
+    padding: 0.3em 0.45em;
+    letter-spacing: 0.015em;
+  }
+  #highlight span {
+    display: none;
+  }
+}
+#replay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: 650 max(12px, 19 * var(--unit))/1 var(--type);
+  color: var(--foam);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+#replay header,
+#replay footer {
+  display: flex;
+  align-items: center;
+  gap: 2em;
+  padding-inline: 4vw;
+  height: 8.5vh;
+  background: #05090e;
+}
+#replay header b {
+  font: 800 1.42em/1 var(--display);
+  color: var(--signal);
+  transform: skewX(-10deg);
+}
+#replay footer {
+  gap: 2.5vw;
+}
+#replay .rail {
+  flex: 1;
+  height: max(2px, 3 * var(--unit));
+  background: #40505c;
+}
+#replay button {
+  pointer-events: auto;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre;
+  border: none;
+  padding: 0.65em 0;
+  background: none;
+  cursor: pointer;
+}
+#replay button:hover {
+  color: var(--glint);
+}
+#sound {
+  right: 4vw;
+  bottom: 23vh;
+}
+#follow,
+#sound {
+  position: fixed;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 650;
+  background: #06131dbd;
+  color: var(--foam);
+  padding: 0.32em 0.6em;
+  pointer-events: none;
+}
+#notice {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 4vw;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 42%, #102432, #060e16 80%);
+  color: var(--foam);
+}
+#banner {
+  width: min(52vw, 38vh);
+  color: var(--foam);
+}
+#banner svg {
+  display: block;
+  width: 100%;
+}
+#message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 70vw;
+  user-select: text;
+}
+#notice:not([role='alert']) #message {
+  text-transform: uppercase;
+  font-weight: 550;
+  letter-spacing: 0.18em;
+  font-size: 0.83em;
+  margin-top: 2em;
+  white-space: pre;
+}
+#notice:not([role='alert']) #message::before {
+  content: '';
+  display: inline-block;
+  background: var(--signal);
+  margin-right: 0.7em;
+  width: 0.45em;
+  height: 0.85em;
+  transform: skew(-22deg);
+  animation: transit 1.25s ease infinite alternate;
+}
+@keyframes transit {
+  to {
+    opacity: 0.32;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #notice:not([role='alert']) #message::before {
+    animation: none;
+  }
+}
+
+#aftermath {
+  position: fixed;
+  bottom: 7%;
+  left: 4%;
+  font: 700 clamp(15px, 2.1vh, 32px)/1 var(--type);
+  text-shadow: var(--shadow);
+  letter-spacing: 0.21em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+#aftermath::before {
+  content: '';
+  display: inline-block;
+  transform: skewX(-21deg);
+  width: 0.45em;
+  height: 0.83em;
+  background: var(--signal);
+  margin-right: 0.8em;
+}

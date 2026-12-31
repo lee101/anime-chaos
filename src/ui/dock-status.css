@@ -1,0 +1,101 @@
+.dock-status {
+  position: absolute;
+  left: 3.3vw;
+  bottom: calc(4vh + 219 * var(--unit));
+  width: 15.8em;
+  color: var(--foam);
+  font: 600 max(10px, min(1.06vw, max(11px, 16 * var(--unit)))) / 1.06 var(--type);
+  font-stretch: semi-condensed;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #021116;
+  isolation: isolate;
+}
+
+.dock-status::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.25em -1.4em -0.2em -3.3vw;
+  background: linear-gradient(90deg, #061b24bb, #061b24db 75%, #061b24bd 92%, transparent);
+}
+
+.dock-caption,
+.dock-fords {
+  display: flex;
+  justify-content: space-between;
+}
+
+.dock-caption {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.dock-caption strong {
+  width: 4.5em;
+  text-align: right;
+  text-transform: none;
+  color: #a3fff5;
+  letter-spacing: 0;
+  contain: layout paint;
+  overflow-clip-margin: 0.15em;
+  will-change: transform;
+}
+
+.dock-rule {
+  position: relative;
+  height: max(2px, 0.16em);
+  margin: 0.13em 0 0.18em;
+  background: #677e81;
+}
+
+.dock-rule i {
+  display: block;
+  height: 100%;
+  background: #a3fff5;
+  transform-origin: left;
+}
+
+/* 0.30 and 1.20 m ford marks on a 1.50 m staff. */
+.dock-rule::before,
+.dock-rule::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -0.08em;
+  left: 20%;
+  width: max(1px, 0.12em);
+  height: 0.38em;
+  background: var(--foam);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.dock-rule::after {
+  left: 80%;
+}
+
+.dock-fords {
+  font-size: max(10px, 0.92em);
+  color: var(--glint);
+}
+
+.dock-fords b {
+  display: inline-block;
+  width: 1.5em;
+  color: #ffad79;
+}
+
+.dock-note {
+  margin-top: 0.07em;
+}
+
+/* Move the whole chart, not just its text, below the bearing lane on
+   shorter screens. Keep it fixed when the readout goes quiet. */
+@media (max-height: 740px) {
+  .dock-status ~ #chart canvas {
+    bottom: 2vh;
+  }
+  .dock-status {
+    bottom: calc(2vh + 219 * var(--unit));
+  }
+}

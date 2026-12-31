@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080f16" />
+    <title>Kaiju Chaos</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff5739' d='M3 0h29l-3 32H0z'/%3E%3Cpath fill='%23081018' d='M9 4h6l-1 9 7-9h7L18 16l7 12h-8l-4-9-1 9H5z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="sea" tabindex="0" aria-label="Kaiju Chaos"></canvas>
+    <div id="hud" hidden>
+      <div id="sight" aria-hidden="true">
+        <svg viewBox="0 0 40 40">
+          <g id="ticks">
+            <path id="hashes" d="M20 6v5M20 29v5M6 20h5M29 20h5" />
+            <use href="#hashes" />
+          </g>
+          <circle cx="20" cy="20" r="1.55" />
+        </svg>
+        <div id="charge">
+          <div>
+            <div class="arc">
+              <svg viewBox="0 0 40 40">
+                <path id="charge-arc" d="M20 36a16 16 0 0 0 0-32" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div class="arc">
+              <svg viewBox="0 0 40 40"><use href="#charge-arc" /></svg>
+            </div>
+          </div>
+        </div>
+        <span id="range"></span>
+      </div>
+      <div id="intercept" hidden aria-hidden="true">
+        <svg viewBox="0 0 16 16">
+          <path id="contact-diamond" d="M8 1 15 8 8 15 1 8Z" />
+          <use href="#contact-diamond" />
+        </svg>
+      </div>
+      <section id="instruments" aria-label="Kaiju and abilities"></section>
+      <section id="signals" aria-label="Score, chaos and objectives"></section>
+      <section id="chart" aria-label="City map"></section>
+      <section id="arena" hidden>
+        <div id="arena-score"><b></b><span></span></div>
+        <div id="challenger">
+          <div><strong></strong><span id="range-to-rival"></span><b></b></div>
+          <div class="enemy-bar"><i></i></div>
+          <div id="tell"></div>
+        </div>
+      </section>
+      <div id="highlight" hidden></div>
+      <div id="follow" role="status"></div>
+      <div id="guide" hidden>
+        <div id="look">L Capture mouse · Ctrl Reposition</div>
+        <span id="travel"></span><span><b id="cast"></b> <span id="ability"></span></span>
+        <span id="watch"></span><span id="film-key"></span><span id="help"></span>
+      </div>
+    </div>
+    <section id="viewer" aria-label="Structure viewer" hidden>
+      <div class="instruments">
+        <label for="district-catalog" class="callout">Demolition lab</label>
+        <select id="district-catalog" aria-label="City">
+          <option value="lab">Rift Block</option>
+        </select>
+        <select id="structure" aria-label="Building"></select>
+        <div class="lab-tools" role="group" aria-label="Contact tool">
+          <label><input type="radio" name="tool" value="inspect" />Inspect</label>
+          <label><input type="radio" name="tool" value="tap" />Tap</label>
+          <label><input type="radio" name="tool" value="ignite" />Ignite</label>
+          <label><input type="radio" name="tool" value="strike" checked />Strike</label>
+        </div>
+        <div id="impact-radius">
+          <label for="radius">Strike radius <output id="metres" for="radius"></output></label>
+          <input id="radius" type="range" min="2" max="30" step="0.5" value="7" />
+        </div>
+        <p id="lab-tip" hidden></p>
+        <div class="actions">
+          <button id="restore" type="button">Reset</button>
+          <button id="fit" type="button">Reframe</button>
+          <span id="detached"></span>
+        </div>
+      </div>
+      <section id="bay" aria-label="Selected bay" hidden>
+        <strong></strong>
+        <div></div>
+        <div></div>
+        <div class="differential"></div>
+      </section>
+      <div class="gestures">
+        <span><b>Click</b> Use tool</span><span><b>Drag</b> Orbit</span
+        ><span><b>Right drag</b> Pan</span><span><b>Wheel</b> Zoom</span>
+      </div>
+    </section>
+    <pre id="metrics" hidden></pre>
+    <section id="selection" aria-label="Kaiju Chaos — choose your kaiju and city" hidden></section>
+    <section id="debrief" aria-label="Rampage" hidden></section>
+    <aside id="aftermath" role="status" hidden></aside>
+    <section id="replay" aria-label="Cinematic replay" hidden>
+      <header><b>Replay</b><span id="replay-title"></span></header>
+      <footer>
+        <div class="rail"><i id="replay-progress"></i></div>
+        <button id="replay-angle" type="button" aria-label="Change camera"></button>
+        <button id="replay-speed" type="button" aria-label="Change speed"></button>
+        <button id="replay-exit" type="button" aria-label="Close replay"></button>
+      </footer>
+    </section>
+    <aside id="sound" role="status" hidden></aside>
+    <section id="notice" role="status">
+      <div id="banner"></div>
+      <p id="message">Loading city</p>
+      <button id="retry" type="button" hidden>Retry</button>
+      <noscript>Enable JavaScript to play.</noscript>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

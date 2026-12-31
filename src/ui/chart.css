@@ -1,0 +1,10 @@
+#chart {
+  pointer-events: none;
+}
+
+#chart canvas {
+  position: absolute;
+  inset: auto auto 4vh 3.3vw;
+  width: calc(216 * var(--unit));
+  height: calc(216 * var(--unit));
+}

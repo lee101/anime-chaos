@@ -1,0 +1,328 @@
+#touch-controls,
+.touch-guide,
+.touch-key {
+  display: none;
+}
+
+.touch-play {
+  --tap: clamp(44px, min(13vw, 13.5dvh), 64px);
+  --gutter: clamp(3px, 1vmin, 7px);
+  --stick: clamp(96px, min(30vw, 29dvh), 150px);
+  --edge-l: max(3.3vw, env(safe-area-inset-left));
+  --edge-r: max(3.3vw, env(safe-area-inset-right));
+  --base: max(12px, 3.8dvh, env(safe-area-inset-bottom));
+  --plate: #051923bd;
+  --hairline: 1px solid #e3faf955;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+}
+.touch-play #sea { height: 100dvh; }
+.touch-play #hud:not([hidden]) ~ #touch-controls {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.touch-play #guide,
+.touch-play #instruments .maneuver > span,
+.touch-play #hud:not(.field-active) ~ #touch-controls .touch-field {
+  display: none;
+}
+.touch-play .touch-key,
+.touch-play .touch-stick {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.touch-play .touch-key,
+.touch-play #hud #instruments .maneuver {
+  box-sizing: border-box;
+  width: var(--tap);
+  height: var(--tap);
+  background: var(--plate);
+  border: var(--hairline);
+  border-radius: 10px 3px;
+}
+.touch-play .touch-key {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  color: var(--foam);
+  font: 700 clamp(10px, 2.2vmin, 12px)/1 var(--type);
+  font-stretch: semi-condensed;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px var(--ink);
+}
+.touch-play .touch-key svg {
+  width: 1.8em;
+  fill: none;
+  stroke-width: 2;
+  stroke: var(--glint);
+  pointer-events: none;
+}
+.touch-play .touch-row { display: flex; gap: var(--gutter); }
+.touch-play .touch-row button { width: max(54px, var(--tap)); }
+.touch-play :is(.touch-left, .touch-nav, .touch-field) {
+  position: absolute;
+  bottom: var(--base);
+}
+.touch-play .touch-nav {
+  left: 50%;
+  translate: -50% 0;
+}
+.touch-play .touch-nav button { background: #03151d85; border-color: transparent; }
+.touch-play .touch-nav button:last-child svg { stroke-width: 4; }
+.touch-play .touch-left {
+  left: var(--edge-l);
+  display: grid;
+  justify-items: center;
+  gap: calc(2 * var(--gutter));
+}
+.touch-play .touch-stick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--stick);
+  height: var(--stick);
+  border-radius: 50%;
+  background: radial-gradient(circle, #05192338 50%, #051923a6 51%);
+  border: 1px solid #fff8e78c;
+  color: var(--foam);
+  box-shadow: inset 0 2px currentColor;
+}
+.touch-play .touch-stick span {
+  position: absolute;
+  top: 6%;
+  font: 700 10px/1 var(--type);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-shadow: var(--shadow);
+}
+.touch-play .touch-stick i {
+  width: 36%;
+  height: 36%;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 2px solid;
+  background: #d9fafc47;
+  box-shadow: 0 1px 4px #001519a3;
+}
+.touch-play .touch-stick.running { color: #95ffef; border-color: currentColor; }
+.touch-play .touch-stick.running span { visibility: hidden; }
+.touch-play .touch-stick.running i { background: #127e81be; }
+
+/* Same health, energy and alert stack above the two rows. The unused
+   lower-left tile is the current cast, not another action. */
+.touch-play #instruments .ordnance {
+  bottom: var(--base);
+  right: var(--edge-r);
+  width: calc(4 * var(--tap) + 3 * var(--gutter));
+  display: flex;
+  flex-direction: column;
+}
+.touch-play #instruments :is(.warning, .grip) {
+  position: static;
+  margin-bottom: 4px;
+  align-self: flex-end;
+  max-width: 90vw;
+  width: max-content;
+  line-height: 1.15;
+}
+.touch-play #instruments .reserve { position: static; }
+.touch-play #instruments .cast {
+  left: 0;
+  right: auto;
+  bottom: calc(var(--tap) / 2);
+  translate: 0 50%;
+  /* Keep longer states like STAGGERED in the empty tile beside Grab. */
+  width: calc(1.25 * var(--tap));
+  transform-origin: left;
+  scale: 0.8 1;
+  font-size: clamp(10px, 0.21 * var(--tap), 12px);
+  white-space: normal;
+  text-align: center;
+  line-height: 1.18;
+  letter-spacing: 0;
+}
+.touch-play #instruments .maneuvers {
+  display: grid;
+  grid-template-columns: repeat(4, var(--tap));
+  gap: var(--gutter);
+  margin-top: var(--gutter);
+}
+.touch-play #instruments .maneuver { position: relative; }
+.touch-play #instruments .maneuver:first-child { grid-area: 2 / 3; }
+.touch-play #instruments .power { grid-area: 2 / 4; }
+.touch-play #instruments .grab { grid-area: 2 / 2; }
+.touch-play #instruments .maneuver svg {
+  width: calc(var(--tap) * 0.5);
+  height: calc(var(--tap) * 0.5);
+  margin: calc(var(--tap) * 0.08) auto 0;
+}
+.touch-play #instruments .maneuver .touch-key {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--tap) * 0.11);
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.touch-play #instruments .ready-line {
+  position: absolute;
+  inset: auto 12% 1px;
+  pointer-events: none;
+}
+.touch-play #hud #instruments .power,
+.touch-play .touch-field button:last-child { border-color: var(--glint); }
+.touch-play #hud #instruments .counter .roar {
+  border-color: var(--signal);
+  background: #8b3025e6;
+}
+.touch-play #hud #instruments .maneuver:has(.down),
+.touch-play .touch-row button.down {
+  background: #9d3727eb;
+  border-color: #ffac82;
+  color: var(--foam);
+}
+.touch-play #chart canvas {
+  left: var(--edge-l);
+  bottom: calc(var(--base) + var(--stick) + var(--tap) + 4 * var(--gutter));
+  width: clamp(65px, 18dvh, 122px);
+  height: clamp(65px, 18dvh, 122px);
+}
+.touch-play #hud .dock-status {
+  left: var(--edge-l);
+  bottom: calc(var(--base) + var(--stick) + var(--tap) + 4 * var(--gutter) + clamp(65px, 18dvh, 122px));
+}
+.touch-play #hud #highlight { font-size: 0; }
+.touch-play #hud #highlight span {
+  display: inline-block;
+  padding: 0.3em 0.5em;
+  font-size: 11px;
+  border-left: 3px solid var(--glint);
+}
+.touch-play #highlight span::before { content: ''; }
+
+.touch-play .touch-field { right: var(--edge-r); }
+.touch-play .field-hud :is(.fh-guide, .fh-optics .fh-input, kbd) { display: none; }
+.touch-play .field-hud footer {
+  left: auto;
+  right: var(--edge-r);
+  bottom: calc(var(--base) + var(--tap) + var(--gutter));
+}
+.touch-play .fh-optics {
+  grid-template-columns: auto auto auto;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.touch-play .fh-optics > div { padding: 0.45em; }
+.touch-play .fh-optics .fh-target { grid-column: 1 / -1; justify-self: end; }
+.touch-play .fh-steady span { width: 3em; }
+.touch-play .fh-zoom > div:first-child { font-size: 1.06em; }
+
+@media (min-width: 550px) and (max-height: 540px) {
+  .touch-play {
+    --tap: clamp(44px, min(8vw, 13.5dvh), 64px);
+    --stick: clamp(96px, min(18vw, 29dvh), 150px);
+  }
+  /* The clash moves across the upper edge of the action pad. Carry its
+     readout between the two arena captions, not across the rival's jaw. */
+  .touch-play #instruments .warning.pressure {
+    position: fixed;
+    inset: calc(var(--inset) + 49px) auto auto 50%;
+    translate: -50% 0;
+  }
+  .touch-play #chart canvas {
+    left: calc(var(--edge-l) + max(115px, var(--stick)) + 16px);
+    bottom: var(--base);
+    width: min(12vw, 18dvh);
+    height: min(12vw, 18dvh);
+  }
+  .touch-play #hud .dock-status {
+    bottom: calc(var(--base) + var(--stick) + var(--tap) + 4 * var(--gutter));
+  }
+}
+/* In portrait put both utility pairs under the thumbs. Leave the full
+   width above the stick for the grip, pressure and incoming lanes. */
+@media (max-width: 549px), (max-width: 720px) and (min-height: 541px) {
+  .touch-play {
+    --base: max(15px, 3dvh, env(safe-area-inset-bottom));
+    --row: calc(var(--base) + var(--tap) + 2 * var(--gutter));
+    --map-size: calc(var(--tap) + 3 * var(--gutter));
+  }
+  .touch-play .touch-left { display: flex; flex-direction: column-reverse; align-items: center; }
+  .touch-play .touch-nav { left: auto; right: var(--edge-r); translate: none; }
+  .touch-play #instruments .ordnance,
+  .touch-play .touch-field { bottom: var(--row); }
+  .touch-play #chart canvas {
+    left: 50%;
+    translate: -50% 0;
+    bottom: var(--base);
+    width: var(--map-size);
+    height: var(--map-size);
+  }
+  .touch-play #hud .dock-status { bottom: calc(var(--row) + 2 * var(--tap) + 46px); }
+  .touch-play .field-hud footer { bottom: calc(var(--row) + var(--tap) + var(--gutter)); }
+}
+@media (max-width: 360px) {
+  .touch-play { --edge-l: 6px; --edge-r: 6px; }
+  .touch-play .touch-row button { width: 49px; }
+}
+
+/* Keep native menu clicks, scrolling and camera edits. Suppress only the
+   hardware legends, never the actual replay controls or game prompts. */
+.touch-play #selection :is(.legend, kbd, .mastery-guide),
+.touch-play #debrief :is(.db-controls dl, .db-controls header span, .db-hurl, .db-counter),
+.touch-play #debrief:not(.db-dispatch) > footer { display: none; }
+/* Pointerdown can switch modality before the native click. Keep the
+   legend's space and size the album for either pointer ahead of time. */
+.touch-play #debrief.db-dispatch > footer { visibility: hidden; }
+@media (any-pointer: coarse), (max-width: 760px), (max-height: 520px) {
+  #debrief.db-dispatch :is(button, a) {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+}
+.touch-play #selection button,
+.touch-play #debrief :is(button, a),
+.touch-play #replay button {
+  min-height: 44px;
+  min-width: 44px;
+  touch-action: manipulation;
+}
+.touch-play #selection { --foot: max(16px, 4dvh); --bar: clamp(46px, 9dvh, 72px); }
+.touch-play #selection .departure .reading { justify-content: center; }
+.touch-play #selection .setting { grid-template-columns: 44px 1fr 44px; }
+.touch-play #selection .setting strong { white-space: normal; }
+.touch-play #selection .mastery {
+  top: 50%;
+  max-height: 96dvh;
+  overflow: auto;
+  pointer-events: auto;
+}
+.touch-play #debrief {
+  pointer-events: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.touch-play #debrief .touch-guide { display: block; margin-top: 0.85em; }
+.touch-play #debrief .db-controls:has(.db-hurl[hidden]) .touch-grab,
+.touch-play #debrief .db-controls:has(.db-counter[hidden]) .touch-counter { display: none; }
+.touch-play #debrief .db-brief .db-pad { display: none; }
+.touch-play #debrief .db-brief [data-touch] { display: inline; font-size: 0; }
+.touch-play #debrief .db-brief [data-touch]::after { content: attr(data-touch); font-size: 13px; }
+.touch-play #replay footer { min-height: 48px; padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 790px) {
+  .touch-play #selection .setting { grid-template-columns: 44px 1fr; }
+  .touch-play #selection .setting .next { display: none; }
+  .touch-play #selection .setting .reading { padding-right: 5px; }
+}

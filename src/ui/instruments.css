@@ -1,0 +1,839 @@
+#instruments .ordnance {
+  --pitch: max(218px, 416 * var(--unit));
+  --detail: max(11px, 16 * var(--unit));
+  position: absolute;
+  isolation: isolate;
+  right: 3.3vw;
+  bottom: 4vh;
+  width: var(--pitch);
+  color: var(--foam);
+  font-family: var(--type);
+  font-size: var(--detail);
+  font-weight: 700;
+  font-stretch: semi-condensed;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: var(--shadow);
+}
+
+/* The seventh binding needs a real lane, including room for Space on a
+   compact keyboard strip. Keep its neighbours still throughout the grab. */
+#hud:is(.duel, .hurl) .ordnance {
+  --pitch: max(250px, 468 * var(--unit));
+}
+#hud:is(.duel, .hurl) .maneuver {
+  width: 12%;
+}
+#instruments .raking .grab .clinch,
+#instruments .ordnance:not(.raking) .grab .rubble {
+  display: none;
+}
+
+/* Key the lettering to the sky, not two viewport-sized dark spots.
+   An empty rival corner in sandbox should show only the city. */
+#hud #arena::before,
+#hud #arena::after {
+  content: none;
+}
+#hud #arena {
+  text-shadow: 0 1px 2px #021116;
+}
+#hud #arena-score,
+#hud #challenger > div:first-child {
+  -webkit-text-stroke: max(1.7px, 2.6 * var(--unit)) #051821d9;
+  paint-order: stroke fill;
+}
+#hud #arena-score b,
+#hud #challenger strong {
+  font-synthesis-weight: none;
+}
+
+#instruments .ordnance::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -0.9em -1.4em;
+  background: radial-gradient(ellipse 68% 66%, #03141c94 20%, #03141c6b 63%, transparent);
+}
+
+/* Keep the thin strokes readable even at the bright ends of the rules. */
+#instruments .ordnance :is(span, b, strong, em),
+#instruments .protection {
+  -webkit-text-stroke: max(1.5px, 2.4 * var(--unit)) #03141cd9;
+  paint-order: stroke fill;
+}
+
+#instruments .ordnance b {
+  will-change: transform;
+  text-shadow: 0 1px #03141c;
+}
+
+/* Below the sound toast, above HP. Leave the moving world and aim line free. */
+#instruments .warning {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 11 * var(--unit));
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  padding: 0.27em 0.72em;
+  font-size: max(11px, 19 * var(--unit));
+  letter-spacing: 0.055em;
+  /* A single opaque strip. The counter swaps inks in place; the range
+     doesn't need a second composited layer, keyline or shadow atlas. */
+  contain: layout paint;
+  will-change: transform;
+  background: #081e28;
+  border-left: max(3px, round(nearest, 5 * var(--unit), 1px)) solid var(--signal);
+  text-shadow: none;
+}
+
+#instruments .ordnance .warning :is(span, strong, em) {
+  -webkit-text-stroke: 0;
+}
+
+#instruments .warning strong {
+  width: 3.3em;
+  text-align: right;
+  letter-spacing: 0;
+}
+
+#instruments .warning em {
+  font-style: normal;
+  white-space: pre;
+  padding-left: 0.7em;
+  border-left: 1px solid #fff8e794;
+}
+
+/* A camera-relative landing bearing for a grapple; mass and material for rubble. */
+#instruments .grip {
+  position: absolute;
+  bottom: calc(100% + 9 * var(--unit));
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.55em;
+  font-size: max(11px, 19 * var(--unit));
+  letter-spacing: 0.035em;
+}
+#instruments .grip > :empty {
+  display: none;
+}
+/* In portrait the descending rival can cover its own landing mark
+   with the release strip. Move the text, never the world-space mark. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .touch-play #instruments .grip.steering {
+    position: fixed;
+    inset: calc(max(96px, 16dvh) + env(safe-area-inset-top)) auto auto 50%;
+    translate: -50% 0;
+  }
+}
+
+#instruments .grip .carry {
+  color: #95ffef;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#instruments .grip svg {
+  /* Stay at the same edge when the timer drops out on release. */
+  order: 1;
+  height: 1.25em;
+  width: 1.25em;
+  fill: #95ffef;
+  stroke: #03151e;
+  stroke-width: 3;
+  paint-order: stroke fill;
+}
+
+/* The live cue and the paid contact occupy the same lane, even in
+   counterfire. Give the single-line receipt the contrast of a missile cue. */
+#instruments .grip:is(.flight, .impact, .missed) {
+  font-size: max(12px, 21 * var(--unit));
+  padding: 0.24em 0.58em;
+  border-left: max(3px, 5 * var(--unit)) solid var(--signal);
+  background: #081e28;
+  text-shadow: none;
+}
+#instruments .grip:is(.flight, .impact, .missed) :is(span, strong, em) {
+  -webkit-text-stroke: 0;
+}
+#instruments .flight .notice {
+  color: #ffb28a;
+}
+#instruments .grip.impact {
+  border-left-color: #95ffef;
+}
+#instruments .grip:is(.flight, .impact) strong:not(:empty) {
+  border-left: 1px solid #fff8e794;
+  padding-left: 0.55em;
+}
+
+#instruments .grip strong,
+#instruments :is([data-cast='Loaded'], [data-cast='Caught']) :is(.cast, .maneuver.grab) {
+  color: #95ffef;
+}
+#instruments .grip em {
+  font-style: normal;
+  border-left: 1px solid #fff8e794;
+  padding-left: 0.55em;
+}
+#instruments .grip.missed strong,
+#instruments .grip.urgent em {
+  color: #ff9972;
+}
+
+/* Invert the existing catch strip only while releasing can still snap. */
+#instruments [data-cast='Caught'] .grip.flight {
+  background: #95ffef;
+  border-left-color: #fff8e7;
+}
+#instruments [data-cast='Caught'] .grip.flight :is(.notice, strong) {
+  color: #081e28;
+  border-color: #081e2880;
+}
+
+/* Settle above the higher outlet. Clamp using the actual chord width
+   without forcing layout when the player changes devices or stops. */
+#instruments .brace-cue {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: max-content;
+  transform: translate(
+    clamp(max(3.3vw, env(safe-area-inset-left)), var(--x) - 50%,
+      100vw - max(3.3vw, env(safe-area-inset-right)) - 100%),
+    calc(var(--y) - 100%)
+  );
+  will-change: transform;
+  padding: 0.4em 0.56em;
+  border-bottom: 0.13em solid #95ffef;
+  background: #081e28;
+  box-shadow: 0 1px 4px #03141c99;
+  color: var(--foam);
+  font: 700 clamp(14px, 30 * var(--unit), 32px)/1.3 var(--type);
+  font-stretch: semi-condensed;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  text-shadow: none;
+  white-space: nowrap;
+}
+#instruments .brace-cue kbd {
+  font: inherit;
+  padding: 0.02em 0.32em;
+  border: 1px solid var(--glint);
+  border-radius: 0.19em;
+}
+#instruments .brace-cue kbd:last-of-type {
+  color: #081e28;
+  background: #95ffef;
+  border-color: #95ffef;
+}
+.touch-play #instruments .brace-cue span:last-child {
+  display: none;
+}
+
+/* A cut through the two jets, player at left. The fixed centre mark
+   stays put as the white seam travels between the two outlets. */
+#instruments .warning.pressure {
+  gap: 0.45em;
+  padding-inline: 0.6em;
+  letter-spacing: 0.02em;
+}
+#instruments .pressure :is(strong, em):empty,
+#instruments .pressure:not(.joined) .front {
+  display: none;
+}
+#instruments .pressure.joined {
+  box-sizing: border-box;
+  width: min(93.4vw, var(--pitch));
+  border-left-color: currentColor;
+}
+#instruments .pressure .front {
+  position: relative;
+  align-self: center;
+  flex: 1 0 3em;
+  height: 0.95em;
+  overflow: clip;
+  transform: skewX(-15deg);
+  background: linear-gradient(transparent 25%, #ff805a 25% 75%, transparent 75%);
+}
+#instruments .front::before,
+#instruments .front i::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--foam);
+}
+#instruments .front i {
+  position: absolute;
+  inset: 25% 100% 25% -100%;
+  background: #68e6da;
+}
+#instruments .front i::after {
+  inset: -50% auto -50% 100%;
+  width: max(2px, 0.18em);
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+#instruments .pressure em {
+  padding-left: 0.45em;
+}
+#instruments .pressure strong {
+  width: 3.45em;
+  text-transform: none;
+  text-align: center;
+}
+#instruments .pressure.joined em {
+  min-width: 5.55em;
+  text-align: center;
+  color: var(--foam);
+}
+#instruments .pressure.joined em:first-of-type {
+  min-width: 4.2em;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+#instruments .pressure.losing {
+  color: #ffad79;
+}
+
+#instruments .surge {
+  border-left-color: var(--glint);
+}
+#instruments .surge strong {
+  color: var(--glint);
+}
+#instruments .surge :empty {
+  display: none;
+}
+
+/* Leave the seeker nearest HP. The fleet and the storm share the
+   upper lane; lift it once more if a payload is already in hand. */
+#instruments .incoming:not([hidden]) ~ .grip,
+#instruments :is(.incoming, .grip):not([hidden]) ~ .surge,
+#instruments .broadside {
+  bottom: calc(100% + 11 * var(--unit) + 1.65em);
+}
+#instruments .incoming:not([hidden]) ~ .grip:not([hidden]) ~ .warning {
+  bottom: calc(100% + 11 * var(--unit) + 3.3em);
+}
+
+#instruments .broadside:not(.clear) :is(span, strong) {
+  color: #ffad79;
+}
+
+#instruments .counter .incoming em,
+#instruments .warning.clear {
+  color: #95ffef;
+}
+
+#instruments .counter .incoming,
+#instruments .warning.clear {
+  border-left-color: #95ffef;
+}
+
+#instruments :is(.condition, .protection, .reserve) {
+  display: grid;
+  grid-template-columns: 9% 1fr max(44px, 16%);
+  align-items: center;
+  height: max(17px, 28 * var(--unit));
+}
+#instruments :is(.condition, .reserve) svg {
+  width: 1.3em;
+  fill: currentColor;
+  stroke: #07111ba6;
+  stroke-width: 2;
+  paint-order: stroke fill;
+}
+
+#instruments .protection {
+  grid-template-columns: 1fr auto auto;
+  gap: 0.55em;
+  color: #b6fff4;
+}
+
+#instruments .protection::before {
+  content: '';
+  height: max(1px, 2 * var(--unit));
+  background: linear-gradient(to right, transparent, currentColor);
+}
+
+#instruments .protection svg {
+  width: 1.26em;
+  fill: #03141c98;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+}
+
+#instruments .reserve {
+  position: relative;
+  color: var(--glint);
+}
+#instruments .cast {
+  position: absolute;
+  right: calc(100% + 0.65em);
+  color: var(--foam);
+  letter-spacing: 0.035em;
+}
+#instruments [data-cast='Release'] .power span {
+  color: #ff9972;
+}
+#instruments :is([data-cast='Blocked'], [data-cast='Braced']) .cast {
+  color: #95ffef;
+}
+#instruments
+  :is(
+    [data-cast='Release'],
+    [data-cast='Need 20'],
+    [data-cast='Wall slam'],
+    [data-cast='Staggered']
+  )
+  .cast,
+#instruments .critical .condition {
+  color: #ff8565;
+}
+
+#instruments .ordnance b {
+  font-size: max(14px, 24 * var(--unit));
+  text-align: right;
+  letter-spacing: 0.005em;
+}
+
+#instruments .reserve b {
+  font-size: max(13px, 20 * var(--unit));
+}
+
+#instruments :is(.rule, .ready-line) {
+  position: relative;
+  height: max(5px, 10 * var(--unit));
+  background: #03151ec9;
+  box-shadow:
+    0 0 0 1px #03151e85,
+    0 1px 4px #03151eb3;
+}
+
+#instruments :is(.rule, .ready-line) i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: currentColor;
+}
+
+#instruments .rule .loss {
+  background: #ffb59a70;
+}
+#instruments .rule .health {
+  background: var(--signal);
+}
+#instruments .critical .health {
+  background: #ff493c;
+}
+#instruments .rule .pulse {
+  opacity: 0;
+  display: none;
+  background: #e2382529;
+  box-shadow:
+    0 0 0 1px #ff674e,
+    0 0 0.6em #ff493c94;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #instruments .critical .pulse {
+    display: block;
+  }
+}
+
+#instruments .rule {
+  transform: skewX(-15deg);
+}
+#instruments .reserve .rule {
+  height: max(4px, 6 * var(--unit));
+}
+
+#instruments .restart {
+  position: absolute;
+  top: -50%;
+  height: 200%;
+  width: max(1.5px, 3 * var(--unit));
+  background: var(--foam);
+  box-shadow: 0 0 0 1px var(--ink);
+  transform: translateX(-50%) skewX(-24deg);
+}
+
+#instruments .maneuvers {
+  margin-top: calc(12 * var(--unit));
+  display: flex;
+  justify-content: space-between;
+}
+
+#instruments .maneuver {
+  width: 13%;
+  text-align: center;
+  letter-spacing: 0.055em;
+}
+
+#instruments .maneuver svg {
+  display: block;
+  margin: 0 auto calc(5 * var(--unit));
+  width: max(22px, 39 * var(--unit));
+  height: max(22px, 39 * var(--unit));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.1;
+  stroke-linecap: square;
+  stroke-linejoin: round;
+}
+
+#instruments .solid {
+  fill: currentColor;
+  stroke-width: 1.4;
+}
+#instruments .keyline {
+  color: #03141cd6;
+  stroke: currentColor;
+  stroke-width: 6;
+}
+#instruments .keyline .solid {
+  stroke-width: 4.3;
+}
+#instruments .slash {
+  color: var(--signal);
+  stroke: currentColor;
+  stroke-width: 4.5;
+}
+#instruments .slash .keyline {
+  stroke-width: 8;
+}
+
+#instruments .ordnance:not([data-titan='vesper']) .vesper,
+#instruments .ordnance:not([data-titan='caldera']) .caldera,
+#instruments .ordnance:not([data-titan='nacre']) .nacre,
+#instruments .ordnance:not([data-cast='bite']) .jaws,
+#instruments [data-cast='bite'] .hook,
+#instruments .maneuver:not([data-state='blocked']) .slash {
+  display: none;
+}
+
+#instruments [data-cast='right'] .hook {
+  transform: translateX(48px) scaleX(-1);
+}
+
+#instruments .ready-line {
+  height: max(1.5px, 2.5 * var(--unit));
+  margin-top: calc(7 * var(--unit));
+}
+
+#instruments .maneuver[data-state='ready'] .ready-line {
+  visibility: hidden;
+}
+#instruments .counter .roar[data-state='ready'] .ready-line {
+  visibility: visible;
+  box-shadow: none;
+  background: #95ffef;
+}
+#instruments .counter .roar[data-state='ready'] .ready-line i {
+  visibility: hidden;
+}
+#instruments .maneuver:is([data-state='cooling'], [data-state='blocked']) {
+  color: #fff8e7a8;
+}
+#instruments .maneuver:is([data-state='cooling'], [data-state='blocked']) span {
+  color: #fff8e7db;
+}
+
+#instruments .maneuver[data-state='active'] {
+  color: #ff9972;
+}
+#instruments .grab[data-state='active'] .ready-line {
+  transform: scaleY(2.2);
+}
+#instruments .maneuver[data-state='recovering'] {
+  color: #ffc9a3;
+}
+#instruments .maneuver[data-state='queued'] {
+  color: var(--glint);
+}
+#instruments .maneuver[data-state='queued'] .ready-line {
+  height: 0;
+  border-top: max(2px, 2.5 * var(--unit)) dashed currentColor;
+}
+#instruments .maneuver[data-state='queued'] .ready-line i {
+  visibility: hidden;
+}
+#instruments .power[data-state='active'] {
+  color: var(--glint);
+}
+#instruments .maneuver[data-state='active'] .ready-line i {
+  opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #instruments .maneuver svg {
+    transition: transform 100ms ease-out;
+  }
+  /* Keep the power glyph on its own backing through charge and release.
+     Finish on a whole pixel to avoid re-rasterizing the outlined paths. */
+  #instruments .power svg {
+    will-change: transform;
+  }
+  #instruments .maneuver[data-state='active'] svg {
+    transform: translateY(round(nearest, -3.36 * var(--unit), 1px));
+  }
+}
+
+#hud #range:not(:empty) {
+  font-size: max(11px, 16 * var(--unit));
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.16;
+}
+
+#hud #range.credited {
+  color: #95ffef;
+}
+
+#hud #range.blocked {
+  color: #ffcd94;
+  border-left: max(1.5px, 2 * var(--unit)) solid currentColor;
+}
+
+#range .stop-metres {
+  display: inline-block;
+  width: 3ch;
+  text-align: right;
+}
+
+/* Keep the orbit pick, but bar its centre. The larger, matching bar is
+   centred on the physical stop, never on the boundary of the viewport. */
+#hud #sight::after,
+#hud #intercept::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 32%;
+  height: max(2px, 0.28vh);
+  transform: translate(-50%, -50%) rotate(-45deg);
+  background: #ffcd94;
+  box-shadow: 0 0 0 1.5px #09161e;
+  will-change: opacity;
+  opacity: 0;
+}
+
+#hud #intercept::after {
+  width: max(13px, 1.45vh);
+  height: max(3px, 0.36vh);
+  transform: translate(-50%, -50%);
+}
+
+#hud.stopped :is(#sight, #intercept)::after {
+  opacity: 1;
+}
+
+#hud.stopped #intercept svg,
+#hud:not(.stopped) :is(#mouth-ring, #mouth-ray, #mouth-edge) {
+  opacity: 0;
+}
+
+/* All dimensions are fixed. Move the ring and rotate/stretch a single
+   thin backing; neither the charge windows nor the stage need repainting. */
+#throw-pin,
+#throw-line,
+#mouth-ring,
+#mouth-ray,
+#mouth-edge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  color: #ffcd94;
+  will-change: transform, opacity;
+}
+
+#throw-pin,
+#throw-line {
+  color: #95ffef;
+}
+#throw-pin {
+  transform: translate(-50%, -50%);
+  width: clamp(12px, 1.7vh, 22px);
+  aspect-ratio: 1;
+  border: 2px dashed currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--ink), inset 0 0 0 1px var(--ink);
+}
+#throw-pin.slam {
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 3px solid var(--glint);
+  border-radius: 1px;
+  background: #071820aa;
+}
+#throw-line {
+  width: 100vh;
+  transform-origin: left center;
+  height: 2px;
+  margin-top: -1px;
+  background: repeating-linear-gradient(to right, transparent 0 4%, currentColor 4% 12%);
+  box-shadow: 0 1px var(--ink), 0 -1px var(--ink);
+}
+
+#mouth-ring {
+  width: max(18px, 2.05vh);
+  aspect-ratio: 1;
+  border: max(2px, 0.21vh) solid currentColor;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5px #09161e,
+    inset 0 0 0 1.5px #09161e;
+  transform: translate(-50%, -50%);
+}
+
+#mouth-ray {
+  width: 100vh;
+  height: 2px;
+  margin-top: -1px;
+  transform-origin: left center;
+  background: currentColor;
+  box-shadow:
+    0 1px #09161e,
+    0 -1px #09161e;
+}
+
+/* Only the open chevron reaches a screen edge. Its tip ends at the cut. */
+#mouth-edge::before {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 3px 3px 0 0;
+  transform: translate(-125%, -50%) rotate(45deg);
+  filter: drop-shadow(0 1px 1px #09161e);
+}
+
+#sound:not([hidden]) {
+  animation: sound-dismiss 1.05s ease-out both;
+}
+
+#hud:has(:is(.warning, .grip):not([hidden])) ~ #sound:not([hidden]) {
+  bottom: max(27vh, 154px);
+}
+#hud:has(.incoming:not([hidden]) ~ .grip:not([hidden]) ~ .warning:not([hidden])) ~ #sound:not([hidden]) {
+  bottom: calc(4vh + max(176px, 286 * var(--unit)));
+}
+
+@keyframes sound-dismiss {
+  0%,
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 800px), (max-height: 500px) {
+  #hud #guide {
+    bottom: calc(4vh + max(94px, 232 * var(--unit)));
+    box-sizing: border-box;
+    max-width: 93.4vw;
+    white-space: normal;
+  }
+  #hud #guide > span {
+    margin-right: 0.55em;
+  }
+}
+@media (max-height: 440px) {
+  #hud #guide {
+    bottom: calc(4vh + 228 * var(--unit));
+    max-width: 44vw;
+  }
+  #hud #travel {
+    white-space: normal;
+  }
+}
+@media (max-width: 540px) {
+  /* Grow upwards from the key strip. A long cross-lane instruction
+     can wrap without taking the missile row, the chart or the cast. */
+  #instruments .ordnance {
+    display: flex;
+    flex-direction: column;
+  }
+  #instruments :is(.warning, .grip) {
+    position: static;
+    align-self: flex-end;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 93.4vw;
+    margin-bottom: 4px;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+  }
+  #instruments :is(.broadside, .surge) {
+    order: -2;
+  }
+  #instruments .grip {
+    order: -1;
+  }
+  #hud:has(:is(.warning, .grip):not([hidden])) ~ #sound:not([hidden]) {
+    bottom: calc(4vh + 174px);
+  }
+  #instruments .warning span,
+  #instruments .warning em {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #instruments .warning strong {
+    flex: none;
+  }
+  #instruments .warning.pressure {
+    gap: 0.34em;
+    padding-inline: 0.4em;
+    letter-spacing: 0;
+  }
+  #instruments .pressure em {
+    padding-left: 0.38em;
+  }
+  #hud.hurl #travel,
+  #hud.hurl .grip strong {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #instruments .grip {
+    gap: 0.45em;
+    padding: 0.25em 0.45em;
+    background: #04151ec7;
+  }
+  #instruments .reserve {
+    position: static;
+  }
+  #instruments .cast {
+    right: 0;
+    bottom: calc(100% + 0.4em);
+  }
+  #hud .dock-status {
+    bottom: calc(4vh + 100px);
+  }
+  #instruments:has(:is(.warning, .grip):not([hidden])) ~ .dock-status {
+    display: none;
+  }
+}
+
+@media (max-width: 1150px) {
+  #instruments .warning {
+    gap: 0.45em;
+    letter-spacing: 0.02em;
+  }
+  #guide > span {
+    margin-right: 0.65em;
+  }
+  #instruments .ordnance,
+  #instruments .maneuver {
+    letter-spacing: 0.015em;
+  }
+}

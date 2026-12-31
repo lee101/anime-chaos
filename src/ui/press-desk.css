@@ -1,0 +1,520 @@
+#debrief.db-dispatch {
+  --gutter: clamp(7px, 1.5vh, 20px);
+  --edge: max(4vw, 50vw - 970 * var(--unit));
+  display: grid;
+  grid-template-columns: minmax(0, 31fr) minmax(0, 65fr);
+  grid-template-rows: 1fr auto;
+  gap: var(--gutter) 4vw;
+  align-content: normal;
+  padding-block: 3vh;
+  overflow: auto;
+  pointer-events: auto;
+  background: linear-gradient(110deg, #061019f5, #08141dd9 40%, #041017ed);
+}
+#debrief.db-dispatch .db-orders {
+  width: auto;
+  min-width: 0;
+}
+#debrief.db-dispatch .db-location {
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+#debrief.db-dispatch .db-titan::before {
+  margin-right: 0.4em;
+}
+#debrief.db-dispatch .db-orders nav {
+  width: min(100%, max(170px, 400 * var(--unit)));
+  margin-block: 3vh;
+}
+#debrief.db-dispatch .db-goal {
+  font-size: 1.6em;
+}
+#debrief.db-dispatch footer {
+  position: static;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.65em 1.4em;
+}
+#debrief.db-dispatch .db-camera {
+  width: min(100%, max(300px, 580 * var(--unit)));
+  justify-self: center;
+}
+#debrief .db-camera p {
+  white-space: normal;
+  line-height: 1.6;
+}
+
+.pd-sheet {
+  --paper: #f7f0df;
+  --amber: #ffcf7b;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(12em, 1fr) auto auto;
+  align-self: stretch;
+  align-items: center;
+  row-gap: var(--gutter);
+  font-size: clamp(14px, 1.9vh, 23px);
+  line-height: 1.25;
+}
+.pd-sheet :is(button, a) {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.pd-sheet :is(button, a):focus {
+  outline: 2px solid var(--glint);
+  outline-offset: 2px;
+}
+.pd-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pd-sheet img:not([src]) {
+  visibility: hidden;
+}
+.pd-picks {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+.pd-picks button {
+  padding-block: 0.4em;
+  color: var(--amber);
+  text-align: left;
+  border-top: 2px solid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.12em 0.45em;
+  justify-content: space-between;
+}
+.pd-picks b,
+.pd-label b {
+  text-transform: uppercase;
+  letter-spacing: 0.075em;
+}
+.pd-picks button:disabled {
+  color: var(--muted);
+  border-top: 2px dashed #aabec187;
+  cursor: default;
+}
+.pd-picks button:enabled:hover {
+  color: var(--foam);
+}
+.pd-sheet .pd-print {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: clamp(4px, 0.7vh, 10px);
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 8px 22px #020a136b;
+  cursor: zoom-in;
+}
+.pd-mat {
+  display: grid;
+  position: relative;
+  place-items: center;
+  background: #030609;
+  color: var(--paper);
+}
+.pd-mat img {
+  position: absolute;
+  inset: 0;
+}
+.pd-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.1em 0.6em;
+  padding: 0.5em 0.4em 0.2em;
+}
+.pd-size {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  font-weight: 700;
+  border-bottom: 2px solid var(--signal);
+}
+.pd-strip {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.pd-sheet :is(.pd-prev, .pd-next) {
+  align-self: stretch;
+  width: 1.2em;
+  font-size: 2em;
+  line-height: 1;
+}
+.pd-film {
+  position: relative;
+  display: flex;
+  gap: 0.5em;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--glint) transparent;
+  padding: 0.65em 0;
+  background:
+    repeating-linear-gradient(90deg, #a9b7b580 0 0.56em, transparent 0.56em 1.1em) top / 100% 0.23em no-repeat,
+    repeating-linear-gradient(90deg, #a9b7b580 0 0.56em, transparent 0.56em 1.1em) bottom / 100% 0.23em no-repeat,
+    #02060a;
+}
+.pd-film button {
+  flex: none;
+  width: clamp(68px, 12.5vh, 152px);
+  position: relative;
+  border: 2px solid transparent;
+}
+.pd-film img {
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.pd-film span {
+  display: block;
+  font: bold 0.85em/1.4 monospace;
+  margin-top: 0.12em;
+  color: var(--muted);
+}
+.pd-film .pd-best span {
+  color: var(--amber);
+}
+.pd-best span::after {
+  content: ' BEST';
+}
+.pd-film :is(.pd-pinned, .pd-chosen)::before {
+  content: 'PIN';
+  position: absolute;
+  right: 0;
+  top: 0;
+  padding: 0.16em 0.35em;
+  background: var(--glint);
+  color: var(--ink);
+  font: bold 0.74em monospace;
+}
+.pd-film .pd-chosen::before {
+  content: 'PICK';
+  background: var(--amber);
+}
+.pd-film .pd-chosen.pd-pinned::before {
+  content: 'PIN + PICK';
+  font-size: 0.65em;
+}
+.pd-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.pd-tools button {
+  flex: none;
+  padding: 0.6em;
+  font-weight: 700;
+  border: var(--rule);
+}
+.pd-tools button:is(:enabled:hover, [aria-pressed='true']) {
+  color: var(--ink);
+  background: var(--paper);
+}
+.pd-tools button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pd-film button[aria-current] {
+  border-color: var(--glint);
+}
+.pd-film button[aria-current] span {
+  color: var(--ink);
+  background: var(--glint);
+}
+.pd-film button:focus {
+  outline-offset: -2px;
+}
+.pd-sheet :is(.pd-prev, .pd-next):hover {
+  color: var(--glint);
+}
+.pd-film button:hover {
+  border-color: var(--paper);
+}
+.pd-meta {
+  color: var(--muted);
+  padding-right: 0.6em;
+  text-wrap: balance;
+}
+.pd-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.pd-sheet .pd-edition {
+  padding: 0.6em 0.7em;
+  border: 1px solid;
+  font-weight: 700;
+  color: var(--amber);
+}
+.pd-edition:is([aria-pressed="true"], :hover) {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--ink);
+}
+.pd-sheet .pd-save {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 0.65em 1em;
+  font-weight: 700;
+  background: var(--glint);
+  color: var(--ink);
+}
+.pd-save[href]:hover {
+  background: var(--paper);
+}
+.pd-save:not([href]) {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 760px), (max-height: 520px) {
+  #debrief.db-dispatch {
+    --edge: 2.8vw;
+    padding-block: 2vh;
+    column-gap: 3vw;
+  }
+  #debrief.db-dispatch .db-orders nav {
+    margin-block: 1.6vh;
+  }
+  #debrief.db-dispatch nav .db-resolution {
+    white-space: normal;
+    padding-right: 10%;
+  }
+  #debrief.db-dispatch .db-goal {
+    font-size: 1.3em;
+  }
+  .pd-picks button {
+    display: block;
+    padding-block: 0.2em;
+    font-size: 13px;
+  }
+  .pd-picks b {
+    display: block;
+  }
+  .pd-label b {
+    letter-spacing: 0.015em;
+  }
+}
+@media (max-width: 680px) and (min-height: 480px) {
+  #debrief.db-dispatch {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+  }
+  #debrief.db-dispatch .db-orders {
+    display: grid;
+    grid-template-columns: 42fr 58fr;
+    column-gap: 3vw;
+    row-gap: var(--gutter);
+  }
+  #debrief.db-dispatch .db-orders header {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    grid-column: 1 / -1;
+    gap: 0.6em;
+  }
+  #debrief.db-dispatch h1 {
+    font-size: clamp(28px, 8vw, 42px);
+  }
+  #debrief.db-dispatch[role='dialog'] .db-orders nav {
+    margin: 0;
+  }
+  #debrief.db-dispatch nav button {
+    height: clamp(30px, 4.65vh, 42px);
+  }
+  #debrief.db-dispatch footer {
+    gap: 0.5em 0.9em;
+  }
+  .pd-sheet {
+    grid-template-rows: auto minmax(15em, 1fr) auto auto;
+  }
+}
+/* On a short phone the five pause actions need the full left column.
+   Keep the heading with the score instead of pushing the film offscreen. */
+@media (max-width: 680px) and (min-height: 480px) and (max-height: 620px) {
+  #debrief.db-dispatch .db-orders:has(.db-resolution) {
+    grid-template-rows: auto 1fr;
+  }
+  #debrief.db-dispatch .db-orders:has(.db-resolution) header {
+    grid-column: 2;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 0.2em;
+  }
+  #debrief.db-dispatch .db-orders nav:has(.db-resolution) {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+}
+@media (max-width: 550px) and (min-height: 480px), (min-width: 550px) and (max-height: 440px) {
+  #debrief.db-dispatch .db-camera {
+    width: 100%;
+  }
+  #debrief.db-dispatch .db-camera dl:last-of-type {
+    grid-column: auto;
+  }
+}
+@media (max-height: 520px) {
+  #debrief.db-dispatch {
+    --gutter: 5px;
+  }
+  .pd-sheet {
+    font-size: 13px;
+    grid-template-rows: auto minmax(10em, 1fr) auto auto;
+  }
+  .pd-film {
+    padding-block: 0.3em;
+    background: #02060a;
+  }
+  .pd-film button {
+    width: 60px;
+  }
+  .pd-label {
+    padding: 0.2em 0.2em 0;
+  }
+  .pd-sheet .pd-save {
+    padding-block: 0.5em;
+  }
+}
+
+/* Leave room for the entire strip and its actions above the safe edge,
+   rather than giving a short display a minimum 210-pixel preview. */
+@media (max-width: 680px) and (max-height: 690px), (max-height: 405px) {
+  #debrief.db-dispatch {
+    --gutter: 5px;
+    padding-block: 5px;
+  }
+  #debrief.db-dispatch .db-orders {
+    line-height: 1.12;
+  }
+  #debrief.db-dispatch .db-brief p {
+    margin-top: 0.24em;
+    line-height: 1.16;
+  }
+  #debrief.db-dispatch footer {
+    gap: 0.24em 0.62em;
+    font-size: 11px;
+  }
+  .pd-sheet {
+    font-size: 13px;
+    grid-template-rows: auto minmax(8.7em, 1fr) auto auto;
+  }
+  .pd-film button {
+    width: 64px;
+  }
+  .pd-label {
+    padding-block: 0.18em 0;
+  }
+}
+@media (max-height: 405px) {
+  /* Let the longer briefing scroll without stretching the photo column
+     and its export controls past the two 5px edges. */
+  .pd-sheet:not(.pd-full) {
+    max-height: calc(100dvh - 10px);
+  }
+}
+@media (max-height: 355px) {
+  #debrief.db-dispatch .db-orders nav {
+    margin-block: 4px;
+    gap: 0;
+  }
+  #debrief.db-dispatch .db-location {
+    font-size: 11px;
+  }
+  #debrief.db-dispatch .db-orders h1 {
+    font-size: 25px;
+  }
+  #debrief.db-dispatch .db-brief {
+    font-size: 12px;
+  }
+  .pd-film {
+    padding: 0;
+  }
+}
+
+/* The same print, not a separate viewer over live menu controls. */
+#debrief.db-dispatch:has(.pd-full) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: #030609;
+  padding: 0;
+}
+#debrief:has(.pd-full) :is(.db-orders, footer),
+.pd-full :is(.pd-picks, .pd-film, .pd-caption) {
+  display: none;
+}
+.pd-full {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 0;
+  padding-bottom: max(5px, env(safe-area-inset-bottom));
+}
+.pd-full .pd-strip {
+  display: contents;
+}
+.pd-full .pd-print {
+  cursor: zoom-out;
+  background: none;
+  color: var(--paper);
+  padding: 0;
+}
+.pd-full .pd-print:focus {
+  outline-offset: -2px;
+  outline-width: 1px;
+}
+.pd-full .pd-label {
+  padding: 0.5em 1em;
+}
+.pd-full .pd-tools {
+  grid-column: 3;
+}
+.pd-full .pd-actions {
+  margin: 0.3em;
+}
+@media (max-width: 1020px), (max-height: 555px) {
+  .pd-sheet:has(.pd-edition:not([hidden])) .pd-pin:not([hidden]) ~ .pd-meta,
+  .pd-full .pd-meta {
+    display: none;
+  }
+  .pd-tools, .pd-actions {
+    gap: 0.32em;
+  }
+  .pd-tools button {
+    font-size: 0.93em;
+    padding-inline: 0.42em;
+  }
+}
+@media (max-width: 390px), (max-height: 445px) {
+  .pd-full .pd-tools { display: none; }
+  .pd-meta { display: none; }
+}
+@media (max-width: 460px), (min-aspect-ratio: 17/10) and (max-width: 920px) {
+  .pd-sheet:has(.pd-edition:not([hidden])) .pd-meta {
+    font-size: 0.88em;
+  }
+  .pd-sheet :is(.pd-save, .pd-edition) {
+    font-size: 0.93em;
+    padding: 0.7em 0.5em;
+  }
+  .pd-full:has(.pd-edition:not([hidden])) .pd-meta {
+    display: none;
+  }
+  .pd-full .pd-actions {
+    grid-column: 4;
+  }
+}
