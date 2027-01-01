@@ -72,6 +72,25 @@ class Curves(unittest.TestCase):
 
 
 class Review(unittest.TestCase):
+    def test_studio_extreme_can_tie_across_clips(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            frames = [{"tick": 0, "name": clip} for clip in ["left", "smash", "turn"]]
+            (folder / "motion.json").write_text(
+                json.dumps({"frames": frames, "bones": []})
+            )
+            values = [0.349802, 0.349801, 0.46]
+            np.savez(folder / "measurements.npz", compression=values)
+            rows = {
+                f["name"]: {"compression": {**f, "sample": i, "value": values[i]}}
+                for i, f in enumerate(frames)
+            }
+            audit = {"clips": rows, "extrema": {"compression": {"clip": "smash"}}}
+            table = marks.index(folder, audit, "model")
+            marks.check(folder, table, {**table, "peaks": {"compression": "left"}})
+            with self.assertRaisesRegex(ValueError, "global Studio mark"):
+                marks.check(folder, table, {**table, "peaks": {"compression": "turn"}})
+
     def test_studio_index_ties_and_stale_marks(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

@@ -73,11 +73,24 @@ def write(folder, table):
 
 def check(folder, table, public):
     """Permit platform rounding/ties, but verify the actual selected tick too."""
-    if table["model"] != public["model"] or table["peaks"] != public["peaks"]:
-        raise ValueError("Stale model or global peaks in the Studio index")
+    if table["model"] != public["model"] or set(table["peaks"]) != set(public["peaks"]):
+        raise ValueError("Stale model or measures in the Studio index")
     if set(table["clips"]) != set(public["clips"]):
         raise ValueError("Wrong clips in the Studio index")
+
+    def tolerance(key):
+        return 0.002 if key.endswith(("-mm", "-deg")) else 0.0001
+
+    # A symmetric pose can tie across different moves as well as across
+    # ticks. Compare the chosen reading with the freshly measured extreme.
+    for key, clip in public["peaks"].items():
+        best = table["clips"][table["peaks"][key]][key]["value"]
+        if clip not in table["clips"] or abs(
+            table["clips"][clip][key]["value"] - best
+        ) >= tolerance(key):
+            raise ValueError(f"Stale global Studio mark: {key} / {clip}")
     motion = json.loads((folder / "motion.json").read_text())
+    errors = []
     with np.load(folder / "measurements.npz", allow_pickle=False) as data:
         for clip, rows in table["clips"].items():
             ids = [i for i, f in enumerate(motion["frames"]) if f["name"] == clip]
@@ -89,18 +102,23 @@ def check(folder, table, public):
                 tick = old["tick"]
                 series = data[key][ids]
                 extreme = (min if key == "compression" else max)(series)
-                tolerance = 0.002 if key.endswith(("-mm", "-deg")) else 0.0001
+                limit = tolerance(key)
+                # Almost stationary poses can magnify tiny floating-point
+                # differences when normalized. Bound error in source units.
+                step = max(float(np.ptp(series)), 0.0005) / 35
                 curve = old["trace"]
                 if not (
                     type(tick) is int
                     and 0 <= tick < len(ids)
-                    and abs(old["value"] - extreme) < tolerance
-                    and abs(float(series[tick]) - extreme) < tolerance
+                    and abs(old["value"] - extreme) < limit
+                    and abs(float(series[tick]) - extreme) < limit
                     and len(curve) == len(ids)
                     and all(
-                        abs(int(a, 36) - int(b, 36)) <= 1
+                        abs(int(a, 36) - int(b, 36)) * step <= step + limit
                         for a, b in zip(curve, row["trace"])
                     )
                     and (tick != row["tick"] or row.get("joint") == old.get("joint"))
                 ):
-                    raise ValueError(f"Recheck Studio mark: {clip} / {key}")
+                    errors.append(f"{clip}/{key} at tick {tick} vs {row['tick']}")
+    if errors:
+        raise ValueError("Recheck Studio marks: " + "; ".join(errors[:12]))
