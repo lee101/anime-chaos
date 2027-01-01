@@ -18,7 +18,6 @@ RUN sed '/^python-fcl/d' requirements.txt > fit.txt \
 COPY --from=pose /pose/ /pose/
 COPY tools/aster_fit.py tools/
 COPY tools/aster/__init__.py tools/aster/fit.py tools/aster/geometry.py tools/aster/audit.py tools/aster/
-COPY tools/review/worker.py tools/review/
-RUN mkdir /input /output && touch /input/design /input/mesh
+COPY tools/review/worker.py tools/review/bridge.py tools/review/
 USER 65532:65532
 ENTRYPOINT ["python", "-m", "tools.review.worker"]

@@ -71,6 +71,7 @@ New files stay under ignored `aireport/art/`, not in the game. Review the output
 npm run check
 npm run test:rig
 npm run test:art       # offline HTTP fixtures; Python 3.11+
+npm run test:review    # offline worker protocol and isolation checks
 npm run build
 npm run check:dist
 npm run preview

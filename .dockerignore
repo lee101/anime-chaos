@@ -12,6 +12,7 @@
 !tools/aster/reference.ts
 !tools/aster/skeleton.ts
 !tools/review/worker.py
+!tools/review/bridge.py
 !tools/review/Dockerfile
 **/.env*
 **/*.key

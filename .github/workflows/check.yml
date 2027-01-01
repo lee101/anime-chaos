@@ -24,6 +24,7 @@ jobs:
       - run: npm run check
       - run: npm run test:rig
       - run: npm run test:art
+      - run: npm run test:review
       - run: npm run build
         env:
           VITE_ART_TEST: anime-chaos-release-canary
@@ -38,6 +39,12 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -f tools/review/Dockerfile -t anime-chaos-review:local .
+      - name: Reject a non-model without accepting any worker output
+        run: |
+          if tools/review/isolated.sh docs/aster/design.webp docs/aster/design.webp; then
+            exit 1
+          fi
+          test -z "$(find aireport -name 'review.*' -print -quit)"
       - run: tools/review/isolated.sh docs/aster/design.webp tools/blender/Aster-source.glb
       - name: Verify isolated review
         run: |
