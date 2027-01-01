@@ -308,8 +308,9 @@ export class Showcase {
     // Bounce light from the quay and a cool edge on the outside of each
     // silhouette. The city sky still supplies the shared key light.
     const { sky, lights } = this.city.frame
-    const fill = (sky.night * 11 + sky.rain * 7.5 + sky.dusk * 2) * (titan === 'nacre' ? 0.45 : 1)
-    lights.add(x + direction * 23, 49, z + 37, 86, 0xffe3c9, 1.85 + fill)
+    const fill = (sky.night * (isAster ? 7 : 11) + sky.rain * 7.5 + sky.dusk * 2) * (titan === 'nacre' ? 0.45 : 1)
+    const quay = isAster && sky.dusk < 0.25 ? 0xddeaff : 0xffe3c9
+    lights.add(x + direction * 23, 49, z + 37, 86, quay, 1.85 + fill)
     lights.add(x - direction * 29, 54, z - 8, 65, 0x98d9ff, 2.6 + sky.night * 3 + sky.rain * 2)
   }
 

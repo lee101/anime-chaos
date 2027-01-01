@@ -455,7 +455,8 @@
 #selection .avatar-link:is(:hover, :focus-visible) {
   color: var(--glint);
 }
-#selection .avatar-switch {
+#selection .avatar-switch,
+#selection .studio-link {
   position: absolute;
   top: calc(var(--top) + max(40px, 52 * var(--u)) + max(44px, 3em));
   right: var(--edge);
@@ -469,13 +470,18 @@
   letter-spacing: .08em;
   pointer-events: auto;
 }
-#selection .avatar-switch svg {
+#selection .studio-link {
+  top: calc(var(--top) + max(40px, 52 * var(--u)) + max(44px, 3em) + 38px);
+}
+#selection .avatar-switch svg,
+#selection .studio-link svg {
   width: .56em;
   fill: none;
   stroke: currentColor;
   stroke-width: 3;
 }
-#selection .avatar-switch:is(:hover, :focus-visible) {
+#selection .avatar-switch:is(:hover, :focus-visible),
+#selection .studio-link:is(:hover, :focus-visible) {
   color: var(--glint);
 }
 #selection .career-link,

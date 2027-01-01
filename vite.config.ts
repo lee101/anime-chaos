@@ -63,6 +63,7 @@ export default defineConfig({
     target: 'es2023',
     modulePreload: { polyfill: false },
     rollupOptions: {
+      input: { game: 'index.html', studio: 'studio.html' },
       output: {
         onlyExplicitManualChunks: true,
         manualChunks(id) {

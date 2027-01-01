@@ -713,6 +713,14 @@ output {
   margin-top: 2em;
   white-space: pre;
 }
+#notice:not([role='alert']) .studio-fallback {
+  display: none;
+}
+.studio-fallback {
+  margin-top: 1.5em;
+  color: var(--foam);
+  text-underline-offset: 0.3em;
+}
 #notice:not([role='alert']) #message::before {
   content: '';
   display: inline-block;

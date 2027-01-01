@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 const files = new Set()
 const allowed =
-  /^(?:index\.html|(?:aster|hero)\.vrm|audio\/[\w-]+\.mp3|maps\/[\w-]+\.webp|models\/[\w-]+\.(?:bin|webp)|assets\/[\w.-]+\.(?:js|css))$/
+  /^(?:(?:index|studio)\.html|(?:aster|hero)\.vrm|audio\/[\w-]+\.mp3|maps\/[\w-]+\.webp|models\/[\w-]+\.(?:bin|webp)|assets\/[\w.-]+\.(?:js|css))$/
 const privateMarker =
   /(?:SIMPLEXGEN|NETWRCK|MANIFOLDGEN)_API_KEY|chaos_art\.py|\/api\/(?:v1\/tools|v1\/vrm|ra2|service)\b|-----BEGIN [\w ]*PRIVATE KEY-----|anime-chaos-release-canary/i
 
@@ -30,6 +30,7 @@ function inspect(name) {
 inspect('')
 for (const asset of [
   'index.html',
+  'studio.html',
   'aster.vrm',
   'hero.vrm',
   'models/nacre.bin',
@@ -38,8 +39,7 @@ for (const asset of [
 ]) {
   assert(files.has(asset), 'Missing ' + asset)
 }
-assert(
-  !/(?:src|href)="\//.test(readFileSync('dist/index.html', 'utf8')),
-  'Site must run from a subpath',
-)
+for (const path of ['dist/index.html', 'dist/studio.html']) {
+  assert(!/(?:src|href)="\//.test(readFileSync(path, 'utf8')), 'Site must run from a subpath')
+}
 console.log('Static release checks passed for ' + files.size + ' files.')

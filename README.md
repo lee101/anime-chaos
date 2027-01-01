@@ -34,6 +34,19 @@ Try **Rampage** against the city defenses, **Rival Battle** against a kaiju or *
 
 ![Rift Beam in Sandbox](docs/aster/heroine/gameplay.jpg)
 
+## Motion studio
+
+Select **Motion studio** on the title screen, or open [studio.html](http://127.0.0.1:5173/studio.html) while the dev server is running. The studio uses WebGL 2, not WebGPU, and loads the same Aster file and animation code as the game. You don't need Blender, an account or a GPU cloud service.
+
+![Aster at the measured peak of a running stomp in Motion Studio](docs/aster/heroine/studio.webp)
+
+- **Motion** plays 23 in-place clips. Slow a move to 0.25×, scrub the 60 Hz timeline or jump to impact.
+- **Peaks** finds 26 measurements across all moves or just the current one. Try [maximum knee height](http://127.0.0.1:5173/studio.html?peak=knee-mm), [skirt motion during a spin](http://127.0.0.1:5173/studio.html?clip=tail&peak=hem-mm) or [the ponytail after braking](http://127.0.0.1:5173/studio.html?clip=brake&peak=pony-mm). The diamond marks an extreme. The curve shows the relative change during that move.
+- **Face** previews 17 expressions, including eye direction and speech shapes. Choose **Follow motion** to restore animation.
+- Drag to orbit, pinch or scroll to zoom. With the canvas focused, use **A/D** to turn, **W/S** to tilt, **←/→** to step one frame, **Space** to pause. Use the camera tools to rotate, show joints, save a transparent PNG or copy a pose link. A loopback link works on another computer running its own copy at the same address.
+
+The studio isolates deformation from gameplay effects. Its three light rigs and wireframe are inspection views, not the game's renderer. The [review guide](tools/aster/#motion-studio-data) explains the measurements and their limits.
+
 ## Character workshop
 
 Aster is an original adult heroine. The playable avatar was modeled and rigged to match the [original concept](docs/aster/design.webp), not auto-rigged from the [static reconstruction study](docs/aster/). Her 204 joints and 17 facial targets support foot placement, hand targeting, gaze, muscle correctives, layered hair, earrings and a pleated skirt. The body, cloth and hair use the simulation clock so replay can reproduce the pose. Powers connect her palms to the original trace origin. The underlying gameplay reach, grab points and damage can extend beyond the visible hands.

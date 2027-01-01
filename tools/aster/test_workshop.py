@@ -11,7 +11,7 @@ from unittest.mock import patch
 import numpy as np
 from PIL import Image, PngImagePlugin
 
-from . import critic
+from . import critic, marks
 from .contacts import PAIRS
 from .flexion import axial_barrier
 from .keys import simplify
@@ -72,6 +72,54 @@ class Curves(unittest.TestCase):
 
 
 class Review(unittest.TestCase):
+    def test_studio_index_ties_and_stale_marks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            frames = [{"tick": i, "name": "turn"} for i in range(4)]
+            (folder / "motion.json").write_text(
+                json.dumps({"frames": frames, "bones": ["hips"]})
+            )
+            np.savez(
+                folder / "measurements.npz",
+                amplitude=[1, 1, 0, 0],
+                compression=[0.8, 0.7, 0.6, 0.9],
+            )
+            rows = {
+                "amplitude": {
+                    "clip": "turn",
+                    "tick": 0,
+                    "sample": 0,
+                    "part": "hips",
+                    "value": 1,
+                },
+                "compression": {
+                    "clip": "turn",
+                    "tick": 2,
+                    "sample": 2,
+                    "part": "private",
+                    "value": 0.6,
+                },
+            }
+            table = marks.index(
+                folder, {"clips": {"turn": rows}, "extrema": rows}, "model"
+            )
+            marks.write(folder, table)
+            public = json.loads((folder / "peaks.json").read_text())
+            self.assertEqual(public, table)
+            self.assertNotIn("private", json.dumps(public))
+            row = public["clips"]["turn"]["amplitude"]
+            self.assertEqual(row["trace"], "zz00")
+            row["tick"] = 1  # a genuine tie
+            marks.check(folder, table, public)
+            for field, bad in (
+                ("tick", 2),
+                ("tick", -1),
+                ("value", 0.9),
+                ("trace", "z000"),
+            ):
+                with patch.dict(row, {field: bad}), self.assertRaises(ValueError):
+                    marks.check(folder, table, public)
+
     def test_rejects_cross_run_results(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = Path(tmp)

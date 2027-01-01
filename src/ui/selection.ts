@@ -101,6 +101,7 @@ export class SelectionScreen implements Navigator {
         <span>Download VRM<small>${avatar.credit}</small></span>
       </a>
       <a class="avatar-switch" href="${alternate.url}">Play as ${alternate.name} ${chevron}</a>
+      <a class="studio-link" href="./studio.html">Motion studio ${chevron}</a>
       ${selector('Power')}
       <div class="dock">
         ${selector('City', cityMark)}${selector('Time', timeMarks.afternoon)}${selector('Mode', modeMark)}
@@ -208,7 +209,7 @@ export class SelectionScreen implements Navigator {
     if (this.mastery.open) return this.mastery.input(intent)
     if (intent === 'back' || intent === 'pause') return this.focus(Row.Power)
     if (intent === 'confirm') {
-      if (document.activeElement instanceof HTMLAnchorElement && document.activeElement.classList.contains('avatar-link'))
+      if (document.activeElement instanceof HTMLAnchorElement && this.root.contains(document.activeElement))
         return document.activeElement.click()
       if (document.activeElement === this.speaker) return this.speaker.click()
       if (document.activeElement?.classList.contains('career-link')) return this.toggleCareer()

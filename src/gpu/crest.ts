@@ -1,5 +1,23 @@
 import { Vector3 } from 'three'
 import type { DrawFrame } from '../core/scene'
+import type { Titan } from '../core/world'
+
+function layers(yaw: number) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  return (origin: Vector3, x: number, y: number, z: number) =>
+    new Vector3(origin.x + c * x - s * z, origin.y + y, origin.z + s * x + c * z)
+}
+
+// Use the same animated centers for both the visible filaments and their
+// reflected light. The light list is uploaded before the beam pass.
+export function seals(power: Titan, left: Vector3, right: Vector3, time: number, yaw: number) {
+  const layer = layers(yaw)
+  const pulse = 0.5 + 0.5 * Math.sin(3 * time)
+  if (power === 'caldera') return [layer(left, -0.2, 0.08, 1.12), layer(right, 0.2, 0.08, 1.12)]
+  if (power === 'vesper') return [layer(right, -0.34, 3.06 + 0.34 * pulse, 0)]
+  return [layer(right, -1.11, 2.85 + 0.16 * pulse, 0.29)]
+}
 
 // Light filaments on the selection screen. All marks stay attached to the
 // animated palms; none of these beams enter the simulation or replay log.
@@ -7,12 +25,9 @@ export function crest(frame: DrawFrame, left: Vector3, right: Vector3) {
   const { beams, camera, skin, time: t } = frame
   const power = skin?.hero?.signature
   if (!power || !skin) return
-  const tilt = camera.yaw
-  const c = Math.cos(tilt),
-    s = Math.sin(tilt)
+  const centers = seals(power, left, right, t, camera.yaw)
   const pulse = 0.5 + 0.5 * Math.sin(3 * t)
-  const layer = (origin: Vector3, x: number, y: number, z: number) =>
-    new Vector3(origin.x + c * x - s * z, origin.y + y, origin.z + s * x + c * z)
+  const layer = layers(camera.yaw)
   function line(a: Vector3, b: Vector3, width = 0.084, strength = 1, color = skin!.color) {
     beams.add(a, b, width, color, strength)
   }
@@ -51,9 +66,8 @@ export function crest(frame: DrawFrame, left: Vector3, right: Vector3) {
     line(point(0, -0.29), point(0, 0.29), 0.47 * r, 2.9)
   }
   if (power === 'caldera') {
-    for (const [i, anchor] of [left, right].entries()) {
+    for (const [i, center] of centers.entries()) {
       const side = i ? 1 : -1
-      const center = layer(anchor, 0.2 * side, 0.08, 1.12)
       for (let n = 0; n < 2; n++) {
         const end = orbit(
           center,
@@ -68,7 +82,7 @@ export function crest(frame: DrawFrame, left: Vector3, right: Vector3) {
       }
     }
   } else if (power === 'vesper') {
-    const center = layer(right, -0.34, 3.06 + 0.34 * pulse, 0)
+    const center = centers[0]
     star(center, 1.42 + 0.11 * pulse, 0.14 * Math.sin(t))
     for (let i = 0; i < 3; i++) {
       const start = 0.67 * t + (2 * Math.PI * i) / 3
@@ -77,7 +91,7 @@ export function crest(frame: DrawFrame, left: Vector3, right: Vector3) {
     }
     orbit(center, 2.54, 1.31, -t, 2 * Math.PI, 0.65, 0.061)
   } else {
-    const center = layer(right, -1.11, 2.85 + 0.16 * pulse, 0.29)
+    const center = centers[0]
     for (let i = 0; i < 3; i++) {
       const end = orbit(
         center,

@@ -62,7 +62,7 @@ jobs:
           node tools/aster/check-motion.mjs "$out"
           python -m tools.aster.strain "$out" --every 1
           python -m tools.aster.contacts "$out" --every 1 --strict
-          python -m tools.aster.report "$out"
+          python -m tools.aster.report "$out" --check-studio
 
   isolated-fit:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

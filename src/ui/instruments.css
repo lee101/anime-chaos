@@ -757,6 +757,27 @@
     white-space: normal;
   }
 }
+/* Keep the opening controls above the chart, outside the chase silhouette. */
+@media (min-width: 740px) and (min-height: 441px) {
+  #hud #guide {
+    box-sizing: border-box;
+    width: min(24.5vw, 24em);
+    padding: 0.5em 0.75em;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.17em 1em;
+    white-space: normal;
+    border-left: 3px solid var(--glint);
+    background: linear-gradient(95deg, #04101add, #04101a88);
+  }
+  #hud #guide > span {
+    margin-right: 0;
+  }
+  #hud #guide :is(#look, #travel) {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+}
 @media (max-width: 540px) {
   /* Grow upwards from the key strip. A long cross-lane instruction
      can wrap without taking the missile row, the chart or the cast. */

@@ -28,6 +28,25 @@ The GLB is already a VRM. Its suffix lets Blender use the stock glTF importer. T
 - **Collision.** `contacts.json` records triangle intersections for 30 named pairs. Counts are capped at 128 per pair per tick. For iteration use `--every 10` (includes contacts and extrema) or `--samples` with explicit global indices. `--strict` fails on any intersection detected. These disjoint regions deliberately omit shared seams and intentional attachments. Passing does not prove absence of clipping.
 - **Checks.** `report` requires full coverage, stable sample and model hashes and explicit regression budgets for floor contact, heel drift, seams, joint speed and deformation. It writes a private `review.md`. Rebuild downstream files whenever a candidate or take changes. The workflow on main repeats the motion checks on the shipped VRM without Blender, an agent or paid services.
 
+## Motion Studio data
+
+`src/studio/clips.ts` runs the same warm-up, 60 Hz cloth solver, action timing and inputs for the offline sampler and browser. Run `npm run dev` and open [the studio](http://127.0.0.1:5173/studio.html) for a live pose. Examples:
+
+- `?clip=smash&frame=45` pauses at overhead impact. Each move starts at tick 0 and includes its last tick.
+- `?peak=pony-mm` finds the largest ponytail displacement across moves. Add `&clip=brake` for just the braking move.
+- `?face=surprised&frame=0&light=gold` isolates a face target with warm side light. **Copy pose link** also saves the current camera and overlay state.
+
+The **Peaks** tab reads only the reviewed `src/studio/peaks.json`. It disables marks on a VRM hash mismatch. Values are computed at avatar scale from the game rig, not from the orbit camera. Joint rotations are local quaternion magnitudes (including twist), not anatomical bend angles. Reach measures forward extent. Hip offset is absolute vertical displacement. Ponytail and hem motion are measured relative to the head and pelvis. A marker identifies an extremum, **not a collision**. The shortest edge ratio uses the minimum. Traces are normalized per move and quantized to 36 display levels; compare the numeric values, not the height of two different plots. For exact samples use `measurements.npz`. Studio lighting, the WebGPU game and Blender use different shaders.
+
+After a complete run, `report` writes `$out/peaks.json` with one row per metric per clip. It includes only the model hash, clip and joint identifiers, tick, reading and display curve. It excludes the two near-zero floor tests, paths, private screenshots and reviews. After manual approval, update **both** `public/aster.vrm` and `src/studio/peaks.json` from the same candidate and rerun:
+
+```sh
+python -m tools.aster.report "$out" --check-studio
+npm run test:rig
+```
+
+On main, CI remeasures the published avatar and checks all selected ticks and curves, allowing floating-point rounding and tied extrema. The browser tests also exercise the no-WebGPU fallback, mobile controls, sharing and screenshot export.
+
 ## Review actual poses, not just the bind mesh
 
 ```sh

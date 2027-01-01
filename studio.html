@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#181922" />
+    <meta
+      name="description"
+      content="Orbit Aster in 3D. Inspect the Anime Chaos avatar's live rig, 23 game moves, peak poses and 17 facial expressions."
+    />
+    <title>Aster · Motion Studio · Anime Chaos</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff5739' d='M3 0h29l-3 32H0z'/%3E%3Cpath fill='%23081018' fill-rule='evenodd' d='M4 27L13 5H23L26 27H19L18 23H13L11 27ZM14 18H18L17 10Z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/studio/studio.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" aria-label="Anime Chaos" href="./">ANIME<span>CHAOS</span></a>
+      <div class="title">Motion studio</div>
+      <a class="return" href="./"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-7 7 7 7M4 12h16" /></svg>Game</a
+      >
+      <a class="download" href="./aster.vrm" download="Aster.vrm"
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+        >Download VRM</a
+      >
+    </header>
+    <main>
+      <section id="stage" aria-label="3D preview">
+        <div class="halo" aria-hidden="true"></div>
+        <div class="caption">
+          <span class="edition">Character <b>01</b></span>
+          <h1>Aster</h1>
+          <span class="credit">By Anime Chaos</span>
+        </div>
+        <canvas
+          id="model"
+          aria-label="Aster. Drag to orbit, scroll or pinch to zoom. A and D turn, W and S tilt, left and right step through frames, space plays or pauses."
+          tabindex="0"
+        ></canvas>
+        <div class="light">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+          </svg>
+          <select id="light" aria-label="Lighting and material">
+            <option value="studio">Studio</option>
+            <option value="gold">Sunset</option>
+            <option value="blue">Moonlight</option>
+            <option value="wire">Wireframe</option>
+          </select>
+        </div>
+        <div class="tools" aria-label="Camera">
+          <button id="orbit" aria-label="Auto-rotate" title="Auto-rotate" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M16 5c4 1 6 4 6 7s-4 7-10 7S2 16 2 12s4-7 10-7m-3-3 3 3-3 3" />
+              <circle cx="12" cy="12" r="2" />
+            </svg>
+          </button>
+          <button id="bones" aria-label="Show skeleton" title="Show skeleton" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="4" r="2" />
+              <path d="M12 6v8M3 8h18M7 22l5-8 5 8" />
+              <circle cx="12" cy="14" r="1.5" />
+            </svg>
+          </button>
+          <button id="capture" title="Save PNG" aria-label="Save PNG">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 7h5l2-3h6l2 3h5v13H2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+          <button id="share" title="Copy pose link" aria-label="Copy pose link">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="m10 14 4-4m-4-2 4-4a4.25 4.25 0 0 1 6 6l-4 4m-2 2-4 4a4.25 4.25 0 0 1-6-6l4-4"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="shots" aria-label="View">
+          <button id="front" title="Reset camera to front">Front</button>
+          <button id="side">Side</button>
+          <button id="back">Back</button>
+          <button id="portrait">Portrait</button>
+        </div>
+        <div class="hint">Drag to orbit <i></i> Scroll to zoom</div>
+        <div id="notice" role="status"></div>
+        <div id="status" role="status">Loading Aster…</div>
+        <noscript>Enable JavaScript and WebGL 2 to use the motion studio.</noscript>
+      </section>
+      <aside aria-label="Rehearsal library">
+        <nav aria-label="Inspect">
+          <button data-mode="motion" aria-pressed="true">Motion</button>
+          <button data-mode="peaks" aria-pressed="false">Peaks</button>
+          <button data-mode="face" aria-pressed="false">Face</button>
+        </nav>
+        <div id="scope" hidden>
+          <label for="range">Peaks for</label>
+          <select id="range">
+            <option value="all">All moves</option>
+            <option value="one">This move</option>
+          </select>
+        </div>
+        <div id="library"></div>
+      </aside>
+      <section id="transport" aria-label="Playback">
+        <div class="controls">
+          <button id="prev" title="Previous frame" aria-label="Previous frame">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m14-14-11 7 11 7z" /></svg>
+          </button>
+          <button id="play" aria-label="Play" title="Play">
+            <svg class="go" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m7 4 13 8-13 8z" />
+            </svg>
+            <svg class="stop" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5v14m8-14v14" />
+            </svg>
+          </button>
+          <button id="next" title="Next frame" aria-label="Next frame">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l11 7-11 7z" /></svg>
+          </button>
+        </div>
+        <div class="bar">
+          <div class="label">
+            <strong id="now"></strong>
+            <button id="jump" hidden>Impact</button>
+            <span id="measure"></span>
+            <output id="time" for="seek"></output>
+          </div>
+          <div class="scrub">
+            <svg
+              id="trace"
+              viewBox="0 0 100 35"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              hidden
+            >
+              <polyline vector-effect="non-scaling-stroke" />
+            </svg>
+            <input type="range" id="seek" min="0" value="0" aria-label="Frame" />
+            <i id="pin" hidden></i>
+          </div>
+        </div>
+        <div class="speed">
+          <select id="speed" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+          </select>
+          <span>60 Hz</span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/studio/studio.ts"></script>
+  </body>
+</html>

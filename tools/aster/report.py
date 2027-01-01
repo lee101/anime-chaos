@@ -6,6 +6,7 @@ import math
 import shutil
 from pathlib import Path
 
+from . import marks
 from .contacts import PAIRS
 from .critic import MOTION, ROOT, RUBRIC, judge
 from .provenance import sha, verified
@@ -103,7 +104,7 @@ def images(folder, model, take):
     return max(errors.values()), len(errors) - 1
 
 
-def review(folder, visual=False, gameplay=False, remote=False):
+def review(folder, visual=False, gameplay=False, remote=False, check_studio=False):
     folder = folder.resolve()
     need(folder.is_relative_to(ROOT / "aireport"), "Use an ignored run under aireport/")
     need(not gameplay or visual, "Use --visual with --gameplay")
@@ -114,6 +115,11 @@ def review(folder, visual=False, gameplay=False, remote=False):
     contacts = read(folder, "contacts.json", take)
     strain = read(folder, "strain.json", take)
     check(audit, contacts, strain)
+    table = marks.index(folder, audit, model)
+    marks.write(folder, table)
+    if check_studio:
+        public = json.loads((ROOT / "src/studio/peaks.json").read_text())
+        marks.check(folder, table, public)
     details = [
         "# Aster | motion review",
         "",
@@ -195,6 +201,9 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     cli.add_argument("folder", type=Path)
     cli.add_argument(
+        "--check-studio", action="store_true", help="check published motion marks"
+    )
+    cli.add_argument(
         "--visual", action="store_true", help="require a complete Blender proof set"
     )
     cli.add_argument(
@@ -208,4 +217,6 @@ if __name__ == "__main__":
         help="authorize sharing reviewed stills with agy; may use quota",
     )
     args = cli.parse_args()
-    review(args.folder, args.visual, args.gameplay, args.send_to_helium)
+    review(
+        args.folder, args.visual, args.gameplay, args.send_to_helium, args.check_studio
+    )

@@ -826,12 +826,19 @@ export class Renderer {
     stats.drawCalls = stats.instances = stats.triangles = stats.uploadBytes = 0
     stats.particles = stats.droppedSpawns = 0
     clock.begin()
-    const mirror = stage.update(frame, canvas, screen)
+    const playerPose = skin.prepare(frame.skin, this.hide, frame.time)
+    const lightCount = frame.lights.count
+    let mirror: boolean
+    try {
+      skin.illuminate(frame)
+      mirror = stage.update(frame, canvas, screen)
+    } finally {
+      frame.lights.count = lightCount
+    }
     const encoder = device.createCommandEncoder({ label: 'Anime Chaos frame' })
     geometry.prepare(frame, encoder)
     landscape.prepare(frame, encoder)
     frame.terrain?.uploaded()
-    const playerPose = skin.prepare(frame.skin, this.hide, frame.time)
     const rivalPose = rival?.prepare(frame.rival)
     for (let i = 1; i <= PASS_NAMES.length; i++) {
       const view = i === PASS_NAMES.length ? 0 : i

@@ -6,7 +6,7 @@ import { AsterRig, ASTER_HEIGHT_SCALE } from '../sim/aster'
 import { beat } from '../sim/choreography'
 import { ROWS, SECTORS } from '../sim/costume'
 import { asterMaterial } from './aster-material'
-import { crest } from './crest'
+import { crest, seals } from './crest'
 import { globals, sceneTargets, type Stage } from './frame'
 import { lighting } from './lighting'
 import { texture2D } from './textures'
@@ -414,6 +414,30 @@ export class Hero {
     this.stage.stats.drawCalls++
     this.stage.stats.instances++
     this.stage.stats.triangles += count / 3
+  }
+
+  illuminate(frame: DrawFrame) {
+    const { skin, camera, lights, time } = frame
+    if (!this.rig || !skin?.hero) return
+    const { signature, focus } = skin.hero
+    if (signature) {
+      const centers = seals(
+        signature,
+        this.rig.palm('left'),
+        this.rig.palm('right'),
+        time,
+        camera.yaw,
+      )
+      for (const p of centers) {
+        const energy = signature === 'caldera' ? 3.6 : 5.4
+        lights.add(p.x, p.y, p.z, 23, skin.color, energy * (1 + 0.08 * Math.sin(3 * time)))
+      }
+    } else if (focus && skin.charge > 0.05) {
+      for (const side of ['left', 'right'] as const) {
+        const p = this.rig.palm(side)
+        lights.add(p.x, p.y, p.z, 11, skin.color, 2.25 * skin.charge)
+      }
+    }
   }
 
   cast(frame: DrawFrame) {
