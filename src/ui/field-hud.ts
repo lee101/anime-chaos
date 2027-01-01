@@ -4,7 +4,7 @@ import { renderView } from '../core/scene'
 import { STEP, type Titan } from '../core/world'
 import { ROLL } from '../play/dispatch'
 import type { Slice } from '../play/slice'
-import { modes, titans } from './display'
+import { modes, subjectName } from './display'
 import './field-hud.css'
 
 const briefs = { portrait: 'Titan’s head', power: 'Roar or attack', impact: 'Hit or collapse' }
@@ -155,7 +155,7 @@ export class FieldHud {
     const titan = useA ? options.titan : rival!.titan
     if (this.subject !== titan) {
       this.subject = titan
-      this.name.textContent = titans[titan].name
+      this.name.textContent = subjectName(titan, options.titan)
     }
     const metres = Math.round(useA ? da : db)
     if (this.metres !== metres) {
@@ -219,7 +219,7 @@ export class FieldHud {
         this.result.textContent = `Frame ${serial}  /  ${credit}`
         this.caption.textContent = serial === ROLL
           ? 'Roll full · Pin keepers in Album'
-          : last.advice ?? (last.subject ? `${titans[last.subject].name} · ${last.caption}` : last.caption)
+          : last.advice ?? (last.subject ? `${subjectName(last.subject, w.options.titan)} · ${last.caption}` : last.caption)
         this.receipt.classList.toggle('fh-filed', !!best)
       }
     }

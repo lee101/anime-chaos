@@ -701,6 +701,7 @@ export class Pilot implements DamageReceiver, RaySource {
   readonly arsenal: Melee
   private readonly animal: Animal
   private readonly weapon: Weapon
+  private stride = 0
   private muzzleYaw = 0
   private intercepted = false
   private readonly respiration = new Respiration()
@@ -1167,6 +1168,7 @@ export class Pilot implements DamageReceiver, RaySource {
     const flight = this.animal.pose.flight
     if (flight) flight.tailFree = stroke?.move !== 'tail'
     this.rig.brace(this.world, this.animal, this.arsenal, yawRate, oldSpeed)
+    this.stride += STEP * Math.hypot(v.x, v.z) * 0.29
     this.animal.step(this.world, yawRate, oldSpeed, this.stopRate, stroke)
     this.animal.pose.settleFeet(this.animal.supports, stroke?.move === 'stomp')
     if (landing > 0 && !p.launched && this.poise) {
@@ -1325,6 +1327,13 @@ export class Pilot implements DamageReceiver, RaySource {
   draw(frame: DrawFrame): void {
     if (this.body.id === PLAYER_ID) {
       frame.skin = this.animal.pose.skin
+      const { position, yaw, velocity } = this.world.player
+      const stroke = this.arsenal.active
+      frame.skin.hero = {
+        ...position, yaw, stride: this.stride, speed: Math.hypot(velocity.x, velocity.z),
+        move: stroke?.move, progress: stroke ? stroke.age / stroke.duration : 0,
+        grip: !!this.rig.grasp, fallen: this.world.run.phase === 'defeat',
+      }
       frame.damage = Math.max(frame.damage, this.hurt)
     } else frame.rival = this.animal.pose.skin
     if (!this.intercepted) this.weapon.draw(frame, this.animal.pose)

@@ -12,6 +12,7 @@ import { Geometry } from './geometry'
 import { Landscape } from './landscape'
 import { Particles } from './particles'
 import { Post } from './post'
+import { Hero } from './hero'
 import { Skin } from './skin'
 import { loadMaps, loadSkies, Screen } from './textures'
 import { OCCLUDER_STRIDE, occluders } from './occluders'
@@ -619,7 +620,7 @@ interface Session {
   geometry: Geometry
   landscape: Landscape
   skins: Map<string, Skin>
-  skin: Skin
+  skin: Hero
   rival: Skin | null
   transport: Transport
   particles: Particles
@@ -668,7 +669,7 @@ export class Renderer {
   ): Promise<Renderer> {
     if (!navigator.gpu) {
       throw new Error(
-        'WebGPU is unavailable. Open Kaiju Chaos on localhost in Chrome with hardware acceleration enabled.',
+        'WebGPU is unavailable. Open Giant Chaos on localhost in Chrome with hardware acceleration enabled.',
       )
     }
     const context = canvas.getContext('webgpu')
@@ -690,7 +691,6 @@ export class Renderer {
     this.hide = hide
     const session = this.current
     if (!session) return // open() reads the latest selection after restoring all skins.
-    session.skin = session.skins.get(player)!
     session.rival = rival ? session.skins.get(rival)! : null
     // The same frame and timestamp can represent a new shot. Geometry and
     // terrain track their own batch/grid identities; only history must go.
@@ -717,7 +717,7 @@ export class Renderer {
       )
     const optional: GPUFeatureName[] = ['timestamp-query', 'indirect-first-instance', 'texture-compression-bc']
     const device = await adapter.requestDevice({
-      label: 'Kaiju Chaos',
+      label: 'Giant Chaos',
       requiredFeatures: optional.filter((feature) => adapter.features.has(feature)),
     })
     if (this.destroyed) {
@@ -755,13 +755,14 @@ export class Renderer {
       const clock = new Timings(device, stats)
       const stage = new Globals(device, format, stats, clock.stamp, maps, skies)
       const skins = new Map<string, Skin>()
-      const [geometry, landscape, transport, particles, post, indirect] = await Promise.all([
+      const [geometry, landscape, transport, particles, post, indirect, hero] = await Promise.all([
         Geometry.create(stage),
         Landscape.create(stage),
         Transport.create(stage),
         Particles.create(stage),
         Post.create(stage),
         stage.indirect(),
+        Hero.create(stage),
         ...Array.from(this.rigs.values(), async (rig) => {
           skins.set(rig.id, await Skin.create(stage, rig))
         }),
@@ -780,7 +781,7 @@ export class Renderer {
         landscape,
         indirect,
         skins,
-        skin: skins.get(this.playerId)!,
+        skin: hero,
         rival: this.rivalId === undefined ? null : skins.get(this.rivalId)!,
         transport,
         particles,
@@ -826,12 +827,12 @@ export class Renderer {
     stats.particles = stats.droppedSpawns = 0
     clock.begin()
     const mirror = stage.update(frame, canvas, screen)
-    const encoder = device.createCommandEncoder({ label: 'Kaiju Chaos frame' })
+    const encoder = device.createCommandEncoder({ label: 'Giant Chaos frame' })
     geometry.prepare(frame, encoder)
     landscape.prepare(frame, encoder)
     frame.terrain?.uploaded()
-    const playerPose = skin.prepare(frame.skin, this.hide)
-    const rivalPose = rival?.prepare(frame.rival, 0, rival === skin)
+    const playerPose = skin.prepare(frame.skin, this.hide, frame.time)
+    const rivalPose = rival?.prepare(frame.rival)
     for (let i = 1; i <= PASS_NAMES.length; i++) {
       const view = i === PASS_NAMES.length ? 0 : i
       // All three cascades must be complete before either eye sees the bounce.
@@ -847,7 +848,6 @@ export class Renderer {
       // mirror skips this extra skin draw. Both eyes then test every real
       // cutout before admitting city receivers at equal depth.
       if (view === 0) {
-        if (playerPose) skin.draw(pass, view, playerPose, true)
         if (rival && rivalPose) rival.draw(pass, view, rivalPose, true)
       }
       geometry.depth(pass, view, landscape.groundGroup)
@@ -912,6 +912,7 @@ export class Renderer {
     particles.destroy()
     transport.destroy()
     for (const skin of skins.values()) skin.destroy()
+    session.skin.destroy()
     skins.clear()
     landscape.destroy()
     geometry.destroy()

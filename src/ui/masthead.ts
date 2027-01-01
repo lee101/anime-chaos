@@ -1,12 +1,12 @@
 // Both rows share a rake. The counter of the O is a slit pupil.
-export const masthead = `<svg class="masthead" viewBox="0 0 492 256" role="img" aria-label="Kaiju Chaos" xmlns="http://www.w3.org/2000/svg">
+export const masthead = `<svg class="masthead" viewBox="0 0 492 256" role="img" aria-label="Giant Chaos" xmlns="http://www.w3.org/2000/svg">
   <g transform="translate(45 8) skewX(-10)" fill-rule="evenodd">
     <g fill="currentColor">
-      <path d="M0 0H34V43L62 0H103L60 54L86 114H50L34 69V114H0V78L18 55L0 69V57L13 41L0 51Z"/>
-      <path d="M91 114L117 0H173L198 114H160L157 95H130L127 114ZM134 70H153L144 21Z"/>
-      <path d="M202 0H239V114H202Z"/>
-      <path d="M264 0H336V95L317 114H261L244 97V64H278V84H299V27H264Z"/>
-      <path d="M344 0H381V81L386 86H401L406 81V0H443V33L427 53L443 41V94L423 114H364L344 94Z"/>
+      <path d="M0 20L20 0H91L82 27H34V87H56V69H45V45H90V95L71 114H19L0 95Z"/>
+      <path d="M98 0H136V114H98Z"/>
+      <path d="M142 114L168 0H224L249 114H211L208 95H181L178 114ZM185 70H204L195 21Z"/>
+      <path d="M255 114V0H291L317 55V0H349V114H314L287 59V114Z"/>
+      <path d="M356 0H462L451 30H423V114H386V30H356Z"/>
     </g>
     <g transform="translate(0 121)" fill="var(--signal)">
       <path d="M0 21L20 0H67L84 17V46H51V29H34V88H51V71H84V98L66 117H18L0 99Z"/>

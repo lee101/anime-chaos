@@ -1,14 +1,18 @@
-# Kaiju Chaos
+# Giant Chaos
 
-[**Play in your browser**](https://kaijuchaos.xikhar.com/)
+Play as Mio Starbell, a giant anime heroine in a destructible coastal city. This is a fork of [Kaiju Chaos by xikhar](https://github.com/xikhar/kaijuchaos). The original kaiju still appear as rivals.
 
-Take a kaiju through a coastal city, cut the supports out of a tower, or catch a slab of concrete and throw it back. The city, the creatures and the debris run in a custom TypeScript and WebGPU engine.
+![Mio in Shiosaka Bay](docs/selection.jpg)
+
+**Mio Starbell by V5 Games**, from Netwrck's VRM collection. [Download the enhanced VRM](public/hero.vrm) or open [the Blender scene](tools/blender/Mio.blend). The VRM is also available from the game's selection screen. Its embedded VRM 1.0 usage terms and attribution apply.
 
 ## First run
 
-Pick **Zairax**, **Shiosaka Bay** and **Sandbox**. Hold the right mouse button until the Rift Beam fires, then sweep across the lower floors of a building. Press **V** to watch the collapse in replay.
+Pick **Rift Beam**, **Shiosaka Bay** and **Sandbox**. Hold the right mouse button until the beam fires, then sweep across the lower floors of a building. Press **V** to watch the collapse in replay.
 
-For a different approach, try Volkrag’s Magma Breath or pull debris toward Orynth with Gravity Well. **Rampage** brings in the city’s defenses. **Rival Battle** pits two kaiju against each other. In **Field Report**, you photograph their fight from street level.
+Switch powers to use Magma Breath or pull debris toward Mio with Gravity Well. **Rampage** brings in the city's defenses. **Rival Battle** pits Mio against a kaiju. In **Field Report**, you photograph their fight from street level.
+
+![Firing Rift Beam in Sandbox](docs/beam.jpg)
 
 ## Controls
 
@@ -16,10 +20,10 @@ For a different approach, try Volkrag’s Magma Breath or pull debris toward Ory
 | --- | --- |
 | WASD / mouse | Move / aim |
 | Shift | Sprint or brace |
-| Left mouse | Claw and bite |
+| Left mouse | Strike combo |
 | Hold right mouse | Charge and fire your power |
 | F | Grab and throw |
-| E / Q / Space | Smash / tail sweep / stomp |
+| E / Q / Space | Smash / spin sweep / stomp |
 | R | Roar |
 | V / Esc | Replay / pause |
 
@@ -30,7 +34,7 @@ Gamepad and touch controls are also available. Use a WebGPU-capable browser with
 Install [Node.js 24 or newer](https://nodejs.org/), then run:
 
 ```sh
-git clone https://github.com/xikhar/kaijuchaos.git
+git clone -b giant-heroine https://github.com/lee101/kaijuchaos.git
 cd kaijuchaos
 npm ci
 npm run dev
@@ -45,4 +49,10 @@ npm run check
 npm run build
 ```
 
-Vite writes the game and its assets to `dist/`. Serve that directory at the site root. Pushes to `main` build and deploy it to [GitHub Pages](https://kaijuchaos.xikhar.com/).
+Vite writes the game and its assets to `dist/`. Serve that directory at the site root. With the dev server running and Chrome installed, run `npx playwright test --workers=1` to check walking and channeling each power.
+
+## Character pipeline
+
+Run `python3 tools/starbell.py` to regenerate the game avatar from `tools/mio.vrm`. This adds a pleated skirt, star ornaments, trim and boots. See [Blender instructions](tools/blender/README.md) for rebuilding the editable scene and its walk, sprint and facial animations.
+
+The game loads the same VRM via GLTFLoader. Its WebGPU renderer targets Mio's specific single vertex-colored mesh, joint layout and morph names, not arbitrary VRMs. It animates her at runtime using the simulated stride, attack and power state. The original simulation still determines collisions, grab reach, sweep radius and power origins, so these can extend beyond the displayed character.

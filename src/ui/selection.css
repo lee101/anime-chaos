@@ -157,7 +157,11 @@
   gap: 2.75vw;
   height: var(--bar);
 }
-#selection .position b,
+#selection .position b {
+  text-transform: uppercase;
+  color: var(--glint);
+  margin-right: 0.45em;
+}
 #selection .versus,
 #report-brief {
   display: none;
@@ -376,6 +380,7 @@
   text-shadow: none;
 }
 #selection .departure kbd {
+  margin-left: 0.6em;
   margin-right: 6%;
   padding: 0.3em 0.55em;
   font: 700 0.47em/1 var(--type);
@@ -406,7 +411,7 @@
   transform: translateY(50%);
   letter-spacing: 0.025em;
 }
-#selection:has([aria-label='Kaiju'].aimed) .return {
+#selection:has([aria-label='Power'].aimed) .return {
   display: none;
 }
 #selection .legend kbd,
@@ -419,6 +424,36 @@
 #selection:not([data-device='pad']) .pad-only,
 #selection[data-device='pad'] .keys-only {
   display: none;
+}
+#selection .avatar-link {
+  position: absolute;
+  top: calc(var(--top) + max(40px, 52 * var(--u)));
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  height: max(44px, 3em);
+  pointer-events: auto;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--bone);
+}
+#selection .avatar-link small {
+  display: block;
+  margin-top: 0.3em;
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+#selection .avatar-link svg {
+  width: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#selection .avatar-link:is(:hover, :focus-visible) {
+  color: var(--glint);
 }
 #selection .career-link,
 #selection .sound-toggle {
@@ -635,9 +670,6 @@
   }
   #selection.duel .hero .position b {
     font-size: max(9px, 2.5vh);
-  }
-  #selection.duel .hero .attack {
-    display: none;
   }
   #selection .attack {
     font-size: 3.4vh;

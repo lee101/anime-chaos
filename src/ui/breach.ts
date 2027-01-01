@@ -150,6 +150,6 @@ export class FirstBreach {
       }
     }
     if (touch) return 'Get close · Tap Tail'
-    return pad ? 'Get close · B Tail sweep' : 'Get close · Q Tail sweep'
+    return pad ? 'Get close · B Spin sweep' : 'Get close · Q Spin sweep'
   }
 }

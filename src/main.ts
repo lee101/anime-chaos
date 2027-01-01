@@ -10,7 +10,7 @@ import { Touch } from './play/touch'
 import type { Session } from './play/session'
 import type { Showcase } from './play/showcase'
 import { Debrief } from './ui/debrief'
-import { coasts, flagship, lights, modes, opponent, roster, titans } from './ui/display'
+import { coasts, flagship, heroine, lights, modes, opponent, roster, titans } from './ui/display'
 import type { Decision, Device, Intent, Selection } from './ui/display'
 import { Hud } from './ui/hud'
 import { masthead } from './ui/masthead'
@@ -378,7 +378,7 @@ function finish(skip = false): void {
       ? `Time's up   /   ${dispatch.count} of 3 filed`
       : phase === 'victory'
         ? `${current.rival ? titans[current.rival].name : flagship} down`
-        : `${titans[current.titan].name} fallen`
+        : `${heroine} fallen`
     aftermath.hidden = false
   }
 }
@@ -456,12 +456,12 @@ function enter(): void {
   const districtName =
     current.scene === 'view' && !current.districtView ? 'Rift Block' : coasts[current.district].name
   document.title = `${gameTitle} · ${districtName}`
-  canvas.setAttribute('aria-label', `${titans[current.titan].name} · ${districtName}`)
+  canvas.setAttribute('aria-label', `${heroine} · ${districtName}`)
   notice.hidden = false
   const card = current.mode === 'dispatch'
     ? modes.dispatch.name
     : current.rival
-      ? `${titans[current.titan].name} vs ${titans[current.rival].name}`
+      ? `${heroine} vs ${titans[current.rival].name}`
       : current.mode === 'sandbox'
         ? modes.sandbox.name
         : lights[current.light]

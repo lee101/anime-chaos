@@ -668,7 +668,22 @@ export function renderView(c: CameraFrame, out?: M4): M4 {
   return cameraView(c.eye, c.yaw + c.shake.y, c.pitch + c.shake.x, c.roll + c.shake.z, out)
 }
 
+export interface HeroMotion {
+  x: number
+  y: number
+  z: number
+  yaw: number
+  stride: number
+  speed: number
+  move?: string
+  progress: number
+  grip: boolean
+  fallen: boolean
+  showroom?: boolean
+}
+
 export interface SkinPose {
+  hero?: HeroMotion
   id: string // public/models/<id>.bin (BWT1), -color.webp, -normal.webp, -orm.webp
   matrices: Float32Array // 16 floats per joint, column-major rest-to-world including inverse bind
   scars?: Float32Array // local impacts in rest space, carried by the same skinned surface

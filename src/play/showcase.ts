@@ -56,9 +56,9 @@ class Waterfront {
 // Three-quarter views from the seaward side of each street. A longer lens
 // keeps the hands and head of the low, long quadruped inside the same frame.
 const stance = {
-  vesper: { distance: 110, turn: 37, period: 4.6 },
-  caldera: { distance: 132, turn: 43, period: 5.3 },
-  nacre: { distance: 122, turn: 32, period: 4.1 },
+  vesper: { distance: 110, turn: 16, period: 4.6 },
+  caldera: { distance: 132, turn: 21, period: 5.3 },
+  nacre: { distance: 122, turn: 13, period: 4.1 },
 }
 const bearing = { lido: 8, sable: -12, crown: 7 }
 
@@ -181,7 +181,7 @@ export class Showcase {
     } else {
       const profile = stance[titan]
       const arc = bearing[district] * DEG
-      const yaw = Math.PI + arc - (profile.turn - 19 * portrait) * DEG
+      const yaw = Math.PI + arc - (profile.turn - 8 * portrait) * DEG
       this.pose(titan, x, z, yaw, t, 1)
       range =
         profile.distance *
@@ -272,6 +272,9 @@ export class Showcase {
         yaw + (0.055 + 0.023 * link) * Math.sin(phase * 0.68 - link * 0.34),
         -0.044 - 0.023 * Math.sin(phase - link * 0.32),
       )
+    }
+    model.skin.hero = {
+      x, y: 0, z, yaw, speed: 0, stride: 0, progress: 0, grip: false, fallen: false, showroom: true,
     }
     model.skin.charge = 1
     model.skin.emissive = 1.15 + 0.38 * breath

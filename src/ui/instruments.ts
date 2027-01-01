@@ -23,10 +23,10 @@ const hook = mark(
   'M22 6Q11 16 5 30L5 21Q9 11 22 6ZM34 8Q18 22 10 40L10 31Q17 15 34 8ZM43 16Q29 31 21 44L22 35Q29 22 43 16Z',
   'hook',
 )
-const jaws = mark(
-  'M5 14Q24 0 43 14L39 19M5 14L9 19M7 31Q24 47 41 31',
-  'M7 13L16 10L13 26ZM41 13L32 10L35 26ZM18 9H30L27 17L24 13L21 17ZM12 35L20 37L17 27ZM36 35L28 37L31 27Z',
-  'jaws',
+const finisher = mark(
+  'M12 12L6 6M36 12L42 6M12 36L6 42M36 36L42 42',
+  'M24 2L29 18L46 24L29 30L24 46L19 30L2 24L19 18Z',
+  'finisher',
 )
 const beam = mark(
   'M5 20L12 24M13 11L16 16M26 37L31 42M29 29L39 30M7 39L13 34M16 42L17 38M4 30H9M28 8L23 15M34 20L41 17',
@@ -57,27 +57,27 @@ const smash = mark(
   'M12 6V15L9 20V28L14 33H34L38 29V18L32 13V6M10 21L15 18H29L32 22L29 25H21M19 26V32M26 26V32M33 25V32M5 34L10 38M43 34L38 38M16 39L12 43M32 39L36 43',
   'M22 38H26L24 44Z',
 )
-const tail = mark(
-  'M6 10Q31 4 39 18C48 35 21 41 6 32C29 33 35 20 7 21M17 15L20 10M25 18L29 13M31 23L36 21M39 34Q30 44 13 40',
-  'M12 10L16 4L22 9ZM23 10L30 6L32 13ZM34 15L41 14L40 21Z',
+const sweep = mark(
+  'M6 25C0 11 42 8 42 23C42 31 28 35 14 32M6 19Q17 4 36 10M42 29Q37 40 15 39',
+  'M4 28L19 25L15 37Z',
 )
 const stomp = mark(
-  'M9 24L7 16Q13 17 18 22L17 12Q23 6 28 12L29 22Q33 17 40 16L37 25L31 29L29 34H18L16 29ZM4 32L11 36M44 32L37 36M11 40H19L24 44L29 40H37',
-  'M20 10L23 3L27 10ZM6 16L5 10L12 16ZM35 16L42 10L40 17Z',
+  'M10 5H24V17L30 22L38 23L41 31H9V20ZM10 11H24M10 26H40M4 32L10 37M44 32L38 37',
+  'M15 35H33L24 44Z',
 )
 const roar = mark(
-  'M5 35L10 25L8 18L15 19L7 7L23 13L29 12L33 18L18 22L28 31L23 35L14 32L10 41M36 20Q39 24 36 29M41 14Q48 24 41 35',
-  'M20 15L26 16L22 18ZM25 20L30 19L28 25ZM22 30L25 26L27 32Z',
+  'M10 10Q-1 24 10 38M38 10Q49 24 38 38M15 15Q8 24 15 33M33 15Q40 24 33 33',
+  'M24 5L27 20L33 24L27 28L24 43L21 28L15 24L21 20Z',
 )
 
 export const powerMarks = { vesper: beam, caldera: fire, nacre: pull }
 
 const bindings = [
-  { action: Action.Combo, name: 'Claw and bite', mouse: 'LMB', pad: 'RB', art: hook + jaws },
+  { action: Action.Combo, name: 'Strike combo', mouse: 'LMB', pad: 'RB', art: hook + finisher },
   { action: Action.Power, name: 'Power', mouse: 'RMB', pad: 'RT', art: beam + fire + pull },
   { action: Action.Clinch, name: 'Grab and throw', mouse: 'F', pad: 'LT', art: grab + rubble },
   { action: Action.Smash, name: 'Smash', mouse: 'E', pad: 'Y', art: smash },
-  { action: Action.Tail, name: 'Tail sweep', mouse: 'Q', pad: 'B', art: tail },
+  { action: Action.Tail, name: 'Spin sweep', mouse: 'Q', pad: 'B', art: sweep },
   { action: Action.Stomp, name: 'Stomp', mouse: 'Space', pad: 'A', art: stomp },
   { action: Action.Roar, name: 'Roar', mouse: 'R', pad: 'X', art: roar },
 ] as const

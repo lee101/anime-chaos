@@ -29,13 +29,13 @@ import type { Hurl } from '../sim/hurl'
 
 // The two film views share the same arm and lens. The skyline view
 // pitches down 23.8°; the harbour pass (f1625) looks down 40.56°.
-const BOOM = 75
+const BOOM = 108
 const HIGH_AIM = -16 * DEG
 const SHALLOW = 10 * DEG
 const SKYLINE = 23.8 * DEG
 const HOLD_TICKS = Math.round(0.25 / STEP)
 const LOOK_GRACE = Math.round(0.6 / STEP)
-export const SHOULDER = 15
+export const SHOULDER = 22
 export const SKULL_HEIGHT = 62
 const FOLLOW = 1 - Math.exp(-STEP / 0.18)
 const MIN_BOOM = 54

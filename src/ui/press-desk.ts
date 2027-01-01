@@ -2,7 +2,7 @@ import { assignments, type Assignment, type Exposure } from '../core/reportage'
 import type { SceneOptions } from '../core/world'
 import { PINS, type Dispatch } from '../play/dispatch'
 import { edition, type Negative } from '../play/edition'
-import { titans, type Intent } from './display'
+import { subjectName, type Intent } from './display'
 import './press-desk.css'
 
 const layout = `
@@ -48,7 +48,7 @@ export class PressDesk {
   private index = -1
   active?: HTMLElement
 
-  constructor(root: HTMLElement, scene: SceneOptions, private readonly album: Dispatch, onFocus: () => void) {
+  constructor(root: HTMLElement, private readonly scene: SceneOptions, private readonly album: Dispatch, onFocus: () => void) {
     const { roll, best } = album
     this.roll = roll
     this.sheet.className = 'pd-sheet'
@@ -209,7 +209,7 @@ export class PressDesk {
     const grade = photo.category ? `${photo.category} · ${photo.points} pts${best}` : 'Unscored'
     this.print.querySelector('b')!.textContent = `#${serial(photo)}  /  ${grade}`
     this.print.querySelector('.pd-caption')!.textContent = photo.caption
-    const subject = photo.subject ? `${titans[photo.subject].name}  ·  ` : ''
+    const subject = photo.subject ? `${subjectName(photo.subject, this.scene.titan)}  ·  ` : ''
     const distance = photo.distance === undefined ? '' : `${Math.round(photo.distance)} m  ·  `
     this.sheet.querySelector('.pd-meta')!.textContent =
       `${subject}${distance}${photo.zoom.toFixed(1)}×  ·  ${photo.width} × ${photo.height}`

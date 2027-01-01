@@ -23,7 +23,7 @@ export class Mastery {
       <h2></h2><p class="crowns"></p>
       <h3>Rampage <span>Defeat Skyrend</span></h3><div class="medals cities"></div>
       <h3>Rival Battle <span>Defeat each kaiju</span></h3><div class="medals rivals"></div>
-      <h3>Hide <span>Cosmetic only</span></h3>
+      <h3>Style <span>Cosmetic only</span></h3>
       <div class="hides">${ranks.map((r, i) => `<button type="button" data-hide="${i}"><i></i>${r.hide}<span></span></button>`).join('')}</div>
       <p class="mastery-guide"><b class="keys-only">↑ ↓</b><b class="pad-only">D-pad</b> Select &emsp; <b class="keys-only">Enter</b><b class="pad-only">A</b> Equip &emsp; <b class="keys-only">Esc</b><b class="pad-only">B</b> Back</p>
     </section>

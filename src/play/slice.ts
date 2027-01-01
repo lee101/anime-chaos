@@ -511,6 +511,7 @@ export class Slice implements World {
     return {
       ...this.options,
       mode: this.options.mode ?? 'rampage',
+      hero: !benchmark && this.frame.skin?.hero ? { ...this.frame.skin.hero } : undefined,
       opponent: this.rival?.snapshot(benchmark),
       dispatch: benchmark ? undefined : this.dispatch?.snapshot(),
       hurl: benchmark ? undefined : this.hurl?.snapshot(),

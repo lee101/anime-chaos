@@ -13,8 +13,8 @@ interface Finger {
 // Reuse the live maneuver glyphs, blocks, counters and cooldown bars. Only the
 // legends become buttons; there is no second attack strip over the instruments.
 const attacks = [
-  [Action.Combo, 'Claw'], [Action.Power, 'Power'], [Action.Clinch, 'Grab'],
-  [Action.Smash, 'Smash'], [Action.Tail, 'Tail'], [Action.Stomp, 'Stomp'], [Action.Roar, 'Roar'],
+  [Action.Combo, 'Strike'], [Action.Power, 'Power'], [Action.Clinch, 'Grab'],
+  [Action.Smash, 'Smash'], [Action.Tail, 'Sweep'], [Action.Stomp, 'Stomp'], [Action.Roar, 'Roar'],
 ] as const
 
 function key(action: Action | 'pause' | 'replay', label: string, path = ''): string {
@@ -118,7 +118,7 @@ export class Touch {
     })
     document.querySelector('.db-controls:not(.db-camera) header')!.insertAdjacentHTML('afterend', `
       <p class="touch-guide"><strong>Left stick</strong> to move. Push to the edge to sprint. Drag the view to aim. Tap Follow to toggle, hold to track.</p>
-      <p class="touch-guide"><strong>Claw</strong> three times to bite. Hold your power and drag to aim. Hold Brace while standing still to resist a hit.</p>
+      <p class="touch-guide"><strong>Strike</strong> three times to finish a combo. Hold your power and drag to aim. Hold Brace while standing still to resist a hit.</p>
       <p class="touch-guide touch-grab"><strong>Hold Grab</strong> to seize, catch or rip. Drag to aim, steer with the stick and release to throw.</p>
       <p class="touch-guide touch-counter"><strong>Roar</strong> as missiles approach to deflect them.</p>`)
     document.querySelector('.db-camera')!.insertAdjacentHTML('beforeend', `

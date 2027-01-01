@@ -2,6 +2,7 @@ import { isDuel } from '../core/world'
 import type { Career } from '../play/career'
 import {
   coasts,
+  heroine,
   lights,
   modes,
   opponent,
@@ -19,7 +20,7 @@ import './selection.css'
 
 const playlists = Object.keys(modes) as (keyof typeof modes)[]
 const enum Row {
-  Kaiju,
+  Power,
   City,
   Time,
   Mode,
@@ -45,7 +46,7 @@ const modeMark = '<path d="M5 22V3m0 1h14l-3 5 3 5H5"/>'
 const cameraMark = '<path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/>'
 function selector(label: string, art?: string): string {
   const name = label.toLowerCase()
-  const hero = label === 'Kaiju' || label === 'Rival'
+  const hero = label === 'Power' || label === 'Rival'
   const caption = hero
     ? '<span class="position"><b></b><i></i><i></i><i></i><span class="ordinal"></span></span>'
     : `<span class="caption"><svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg>${label}</span>`
@@ -63,7 +64,7 @@ function selector(label: string, art?: string): string {
 const legend = `<div class="legend">
   <span><kbd class="keys-only">↑ ↓</kbd><kbd class="pad-only">D-pad</kbd> Select</span>
   <span><kbd>← →</kbd> Change</span>
-  <span class="return"><kbd class="keys-only">Esc</kbd><kbd class="pad-only">B</kbd> Back to kaiju</span>
+  <span class="return"><kbd class="keys-only">Esc</kbd><kbd class="pad-only">B</kbd> Back to power</span>
 </div>`
 
 const sound = `<button type="button" class="sound-toggle" aria-label="Mute sound" aria-pressed="false">
@@ -81,7 +82,7 @@ export class SelectionScreen implements Navigator {
   private readonly go: HTMLButtonElement
   private readonly speaker: HTMLButtonElement
   private current!: Selection
-  private active = Row.Kaiju
+  private active = Row.Power
   private launching = false
 
   constructor(
@@ -94,7 +95,11 @@ export class SelectionScreen implements Navigator {
   ) {
     root.innerHTML = `<div class="courses">
       ${masthead}${sound}
-      ${selector('Kaiju')}
+      <a class="avatar-link" href="/hero.vrm" download="Mio-Starbell.vrm">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>
+        <span>Download VRM<small>${heroine} Starbell by V5 Games</small></span>
+      </a>
+      ${selector('Power')}
       <div class="dock">
         ${selector('City', cityMark)}${selector('Time', timeMarks.afternoon)}${selector('Mode', modeMark)}
         <div class="departure"><button type="button" class="reading"><span></span>
@@ -150,10 +155,10 @@ export class SelectionScreen implements Navigator {
     this.courses.hidden = false
     this.mastery.show(false)
     this.playlist()
-    this.identity(Row.Kaiju, this.current.titan)
+    this.identity(Row.Power, this.current.titan)
     this.identity(Row.Rival, this.current.rival!)
     this.lighting()
-    this.focus(Row.Kaiju)
+    this.focus(Row.Power)
   }
 
   private toggleCareer(): void {
@@ -173,7 +178,7 @@ export class SelectionScreen implements Navigator {
     this.go.querySelector('span')!.textContent = modes[mode].launch
     this.values[Row.Mode].textContent = modes[mode].name
     this.rows[Row.Mode].querySelector('.caption svg')!.innerHTML = report ? cameraMark : modeMark
-    this.rows[Row.Kaiju].querySelector('.position b')!.textContent = report ? 'AI 01' : 'You'
+    this.rows[Row.Power].querySelector('.position b')!.textContent = report ? 'AI 01' : duel ? 'You' : 'Power'
     this.rows[Row.Rival].querySelector('.position b')!.textContent = report ? 'AI 02' : 'Rival'
     this.rows[Row.Rival].hidden = !duel
     this.root.classList.toggle('duel', duel)
@@ -199,8 +204,10 @@ export class SelectionScreen implements Navigator {
     if (this.launching || intent === 'replay') return
     if (intent === 'career') return this.toggleCareer()
     if (this.mastery.open) return this.mastery.input(intent)
-    if (intent === 'back' || intent === 'pause') return this.focus(Row.Kaiju)
+    if (intent === 'back' || intent === 'pause') return this.focus(Row.Power)
     if (intent === 'confirm') {
+      if (document.activeElement instanceof HTMLAnchorElement && document.activeElement.classList.contains('avatar-link'))
+        return document.activeElement.click()
       if (document.activeElement === this.speaker) return this.speaker.click()
       if (document.activeElement?.classList.contains('career-link')) return this.toggleCareer()
       return this.start()
@@ -224,14 +231,14 @@ export class SelectionScreen implements Navigator {
         this.current = { ...s, mode: turn(playlists, s.mode!, step) }
         this.playlist()
         break
-      case Row.Kaiju: {
+      case Row.Power: {
         const titan = turn(roster, s.titan, step)
         this.current = {
           ...s,
           titan,
           rival: opponent(titan, s.rival === titan ? s.titan : s.rival),
         }
-        this.identity(Row.Kaiju, titan)
+        this.identity(Row.Power, titan)
         if (s.rival !== this.current.rival) this.identity(Row.Rival, this.current.rival!)
         break
       }
@@ -262,10 +269,10 @@ export class SelectionScreen implements Navigator {
     this.rows[Row.Time].querySelector('.caption svg')!.innerHTML = timeMarks[light]
   }
 
-  private identity(row: Row.Kaiju | Row.Rival, titan: Selection['titan']): void {
+  private identity(row: Row.Power | Row.Rival, titan: Selection['titan']): void {
     const index = roster.indexOf(titan)
     const hero = this.rows[row]
-    this.values[row].textContent = titans[titan].name
+    this.values[row].textContent = row === Row.Power ? heroine : titans[titan].name
     hero.querySelector('.ordinal')!.textContent = `0${index + 1} / 0${roster.length}`
     hero.querySelectorAll('i').forEach((el, i) => el.classList.toggle('chosen', index === i))
     hero.querySelector('.attack span')!.textContent = titans[titan].attack

@@ -4,6 +4,10 @@ export const titans: Record<Titan, { name: string; attack: string; short: string
   caldera: { name: 'Volkrag', attack: 'Magma Breath', short: 'Breath' },
   nacre: { name: 'Orynth', attack: 'Gravity Well', short: 'Pull' },
 }
+export const heroine = 'Mio'
+export function subjectName(subject: Titan, player: Titan): string {
+  return subject === player ? heroine : titans[subject].name
+}
 export const coasts: Record<District, { name: string; light: Light }> = {
   lido: { name: 'Shiosaka Bay', light: 'afternoon' },
   sable: { name: 'Port Kurogane', light: 'sunset' },

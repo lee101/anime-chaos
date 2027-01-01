@@ -2,7 +2,7 @@ import { angleDelta, v3 } from '../core/math'
 import { STOREY } from '../core/world'
 import type { Slice } from '../play/slice'
 import { Chart } from './chart'
-import { titans } from './display'
+import { heroine, titans } from './display'
 import type { Device } from './display'
 import { DockStatus } from './dock-status'
 import { FieldHud } from './field-hud'
@@ -79,7 +79,7 @@ export class Hud {
     this.wallTick = -Infinity
     this.guide.hidden = !interactive
     this.device(this.pad ? 'pad' : 'mouse')
-    this.followLabels.titan = `Following ${titans[w.options.titan].name}`
+    this.followLabels.titan = `Following ${heroine}`
     get('ability').textContent = titans[w.options.titan].short
     this.gauges.connect(w)
     const map = w.options.scene === 'play' || !!w.response

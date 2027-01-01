@@ -18,7 +18,7 @@ export class Sight {
     car: 'Car',
     train: 'Train',
     boat: 'Boat',
-    player: 'Kaiju',
+    player: 'Titan',
     jet: 'Jet',
     helicopter: 'Helicopter',
     police: 'Police',

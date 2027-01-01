@@ -1,5 +1,5 @@
 import type { Slice } from '../play/slice'
-import { coasts, flagship, tiers, titans } from './display'
+import { coasts, flagship, heroine, tiers, titans } from './display'
 import type { Decision, Device, Intent, Navigator } from './display'
 import { PressDesk } from './press-desk'
 import './debrief.css'
@@ -68,10 +68,10 @@ const layout = `
       ${control('Sprint', 'Shift', 'L3')}
     </dl>
     <dl>
-      ${control('Claw / bite', 'LMB', 'RB', 'Combo ×3')}
+      ${control('Strike', 'LMB', 'RB', 'Combo ×3')}
       ${control('<span class="db-grab">Grab / throw</span>', 'Hold F', 'Hold LT')}
       ${control('Smash', 'E', 'Y')}
-      ${control('Tail sweep', 'Q', 'B')}
+      ${control('Spin sweep', 'Q', 'B')}
       ${control('Stomp', 'Space', 'A')}
       ${control('Roar', 'R', 'X')}
     </dl>
@@ -177,7 +177,7 @@ export class Debrief implements Navigator {
     this.root.setAttribute('aria-label', report ? `Field Report · ${title}` : title)
     this.node('h1').textContent = title
     this.node('.db-district').textContent = coasts[district].name
-    this.node('.db-titan').textContent = report ? 'Field Report' : titans[titan].name
+    this.node('.db-titan').textContent = report ? 'Field Report' : heroine
     this.node('.db-controls').hidden = !paused || !!report
     this.node('.db-camera').hidden = !report || !!report.roll.length
     this.node('.db-browse').hidden = !report?.roll.length

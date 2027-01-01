@@ -514,7 +514,7 @@
 #instruments .ordnance:not([data-titan='vesper']) .vesper,
 #instruments .ordnance:not([data-titan='caldera']) .caldera,
 #instruments .ordnance:not([data-titan='nacre']) .nacre,
-#instruments .ordnance:not([data-cast='bite']) .jaws,
+#instruments .ordnance:not([data-cast='bite']) .finisher,
 #instruments [data-cast='bite'] .hook,
 #instruments .maneuver:not([data-state='blocked']) .slash {
   display: none;

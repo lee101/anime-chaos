@@ -2,7 +2,7 @@ import { DEG } from '../core/math'
 import type { Assignment, Exposure } from '../core/reportage'
 import { STEP, type SceneOptions } from '../core/world'
 import { wideGate } from '../play/field-lens'
-import { coasts, lights, titans } from './display'
+import { coasts, lights, subjectName } from './display'
 import { gutter, layout, measure, type Plate } from './newsprint-layout'
 
 const paper = '#f8f4e9'
@@ -67,7 +67,7 @@ function masthead(c: Press, scene: SceneOptions, plates: Plate[]): void {
   const city = coasts[scene.district].name.toUpperCase()
   const preposition = scene.district === 'crown' ? 'IN' : 'AT'
   const names = new Set<string>()
-  for (const { photo } of plates) if (photo.subject) names.add(titans[photo.subject].name)
+  for (const { photo } of plates) if (photo.subject) names.add(subjectName(photo.subject, scene.titan))
   const span = (plates[plates.length - 1].photo.tick - plates[0].photo.tick) * STEP
   const who = names.size ? ` of ${[...names].join(' and ')}` : ''
   const interval = span === 1 ? 'one second' : `${span.toFixed(2)} seconds`
@@ -98,11 +98,11 @@ function masthead(c: Press, scene: SceneOptions, plates: Plate[]): void {
   c.restore()
 }
 
-function cutline(c: Press, { assignment, photo, aspect, x, y, w, h }: Plate): void {
+function cutline(c: Press, scene: SceneOptions, { assignment, photo, aspect, x, y, w, h }: Plate): void {
   // The lens records magnification, not bearing. Convert the captured gate
   // to its horizontal angle of view, never the current viewport's angle.
   const angle = Math.round((2 * Math.atan(wideGate(aspect) * aspect / photo.zoom)) / DEG)
-  const subject = photo.subject && titans[photo.subject].name
+  const subject = photo.subject && subjectName(photo.subject, scene.titan)
   const range = photo.distance === undefined ? '' : `${Math.round(photo.distance)} m`
   const detail = [subject, range].filter(Boolean).join(' at ')
   const optics = `${photo.zoom.toFixed(1)}×   ·   ${angle}° horizontal view`
@@ -157,14 +157,14 @@ export async function frontPage(
       if (p.x) c.fillRect(p.x - gutter / 2, p.y, 2, p.h + 193)
       if (p.y) c.fillRect(p.x, p.y - gutter / 2, p.w, 2)
       c.drawImage(image, p.x, p.y, p.w, p.h)
-      cutline(c, p)
+      cutline(c, scene, p)
     }
     c.translate(0, height)
     c.fillStyle = ink
     c.fillRect(0, 22, measure, 8)
     c.font = `bold 36px ${sans}`
     c.letterSpacing = '4px'
-    c.fillText('KAIJU CHAOS', 0, 100)
+    c.fillText('GIANT CHAOS', 0, 100)
     c.textAlign = 'right'
     c.fillText(`${lights[scene.light].toUpperCase()} EDITION`, measure, 100)
     imprint(c, measure / 2, 87, 32)
