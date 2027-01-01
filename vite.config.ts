@@ -6,6 +6,10 @@ const eager = '//# allFunctionsCalledOnLoad\n'
 const solver = (id: string) => id.includes('/src/sim/') && id.endsWith('.ts')
 
 export default defineConfig({
+  base: './',
+  envDir: false,
+  envPrefix: [],
+  preview: { host: '127.0.0.1', port: 4173, strictPort: true },
   plugins: [
     {
       name: 'impact-compile-hint',
@@ -33,14 +37,27 @@ export default defineConfig({
       deny: [
         '.env',
         '.env.*',
-        '*.{crt,pem}',
+        '**/*.{crt,pem,key,p12,pfx}',
         '**/.git/**',
+        '**/.github/**',
+        '**/aireport/**',
+        '**/report/**',
+        '**/tools/**',
+        '**/.venv/**',
         '**/.private/**',
         '**/.study/**',
         '**/reference.mp4',
       ],
     },
-    watch: { ignored: ['**/.private/**', '**/.study/**', '**/captures/**'] },
+    watch: {
+      ignored: [
+        '**/.private/**',
+        '**/.study/**',
+        '**/captures/**',
+        '**/aireport/**',
+        '**/report/**',
+      ],
+    },
   },
   build: {
     target: 'es2023',

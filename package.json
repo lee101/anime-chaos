@@ -1,5 +1,5 @@
 {
-  "name": "kaijuchaos",
+  "name": "anime-chaos",
   "private": true,
   "type": "module",
   "engines": {
@@ -7,7 +7,12 @@
   },
   "scripts": {
     "dev": "vite",
+    "preview": "vite preview",
+    "test": "playwright test --workers=1",
+    "test:rig": "playwright test tests/aster.spec.ts --workers=1",
+    "test:art": "python3 -m unittest tools.art.test_chaos_art",
     "build": "vite build",
+    "check:dist": "node tools/check-dist.mjs",
     "check": "tsc --noEmit"
   },
   "devDependencies": {

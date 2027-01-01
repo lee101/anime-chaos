@@ -1,22 +1,23 @@
-# Giant Chaos
+# Anime Chaos
 
-Play as **Aster**, a giant anime heroine in a destructible coastal city, or choose **Play as Mio** on the title screen. This is a fork of [Kaiju Chaos by xikhar](https://github.com/xikhar/kaijuchaos). The original kaiju still appear as rivals.
+Play as **Aster** or **Mio Starbell**, two giant anime heroines in a destructible coastal city. Knock buildings down, fight a rival kaiju, and replay the collapse from street level. This is a public fork of [Kaiju Chaos by xikhar](https://github.com/xikhar/kaijuchaos).
 
-![Aster from eight angles](docs/aster/heroine/angles.jpg)
+![Aster selecting Rift Beam in the WebGPU game](docs/aster/heroine/select.webp)
 
-**Aster** is an original adult character with a fitted red-and-gold costume, rigged ponytail and animated face. [Download Aster's VRM](public/aster.vrm) · [Portrait](docs/aster/heroine/detail.png) · [Motion extremes](docs/aster/heroine/extension.jpg) · [Rebuild and inspect](tools/aster/README.md). The title screen downloads the same VRM the game is using.
+[Download Aster VRM](https://github.com/lee101/anime-chaos/raw/refs/heads/main/public/aster.vrm) · [Download Mio VRM](https://github.com/lee101/anime-chaos/raw/refs/heads/main/public/hero.vrm) · [Inspect animation extremes](docs/aster/heroine/extension.jpg) · [Build characters](tools/aster/) · [Art API guide](tools/art/)
 
-**Mio Starbell by V5 Games**, from Netwrck's VRM collection. [Download the Starlight VRM](public/hero.vrm) or open [the Blender scene](tools/blender/Mio.blend). The VRM is also available from the game's selection screen. Its embedded VRM 1.0 usage terms and attribution apply.
+## Play locally
 
-## First run
+Use [Node.js 24+](https://nodejs.org/) and a WebGPU-capable browser with hardware acceleration. **Playing, building, testing, and rebuilding the included character require no account, API key or credits.**
 
-Pick **Rift Beam**, **Shiosaka Bay** and **Sandbox**. Hold the right mouse button until the beam fires, then sweep across the lower floors of a building. Press **V** to watch the collapse in replay.
+```sh
+git clone https://github.com/lee101/anime-chaos.git
+cd anime-chaos
+npm ci
+npm run dev
+```
 
-Switch powers to use Magma Breath or pull debris toward you with Gravity Well. **Rampage** brings in the city's defenses. **Rival Battle** pits your heroine against a kaiju. In **Field Report**, you photograph their fight from street level.
-
-![Firing Rift Beam in Sandbox](docs/beam.jpg)
-
-## Controls
+Open [127.0.0.1:5173](http://127.0.0.1:5173). Pick **Rift Beam → Shiosaka Bay → Sandbox**. Hold the right mouse button to charge, then sweep across the bottom floors of a building. Press **V** for the replay. Switch powers to spray **Magma Breath** or pull debris into a **Gravity Well**.
 
 | Keyboard and mouse | Action |
 | --- | --- |
@@ -29,47 +30,54 @@ Switch powers to use Magma Breath or pull debris toward you with Gravity Well. *
 | R | Roar |
 | V / Esc | Replay / pause |
 
-Gamepad and touch controls are also available. Use a WebGPU-capable browser with hardware acceleration enabled.
+Try **Rampage** against the city defenses, **Rival Battle** against a kaiju or **Field Report** to photograph the fight. Gamepad and touch controls are available. **Play as Mio** on the title screen switches characters. **Download VRM** saves the same model that the game loads.
 
-## Run locally
+![Rift Beam in Sandbox](docs/aster/heroine/gameplay.jpg)
 
-Install [Node.js 24 or newer](https://nodejs.org/), then run:
+## Character workshop
+
+Aster is an original adult heroine. The playable avatar was built around a skeleton from the [original concept](docs/aster/design.webp), not auto-rigged from the [static reconstruction study](docs/aster/). Her 196 joints and 17 facial targets support foot placement, hand targeting, eye movement, muscle correctives, layered hair and a pleated skirt. The body, cloth and hair use the simulation clock so replay can reproduce the pose. Powers connect her palms to the original trace origin. The underlying gameplay reach, grab points and damage can extend beyond the visible hands.
+
+![Aster from eight angles](docs/aster/heroine/angles.jpg)
+
+- **Aster by Anime Chaos** — [rig, Blender proofs and collision checks](tools/aster/) · [portrait](docs/aster/heroine/detail.png) · [combat](docs/aster/heroine/actions.jpg) · [movement](docs/aster/heroine/travel.jpg).
+- **Mio Starbell by V5 Games**, from Netwrck — [Blender scene](tools/blender/Mio.blend) · [regeneration guide](tools/blender/). Her modified Starlight model has separate hair, skirt, ribbon and journal dynamics.
+- The game targets these specific rigs. Other VRM viewers use the embedded SpringBone settings, not the game's additional solvers. [Symplect3D](https://github.com/tuzuminami/symplect3d/releases/tag/v0.4.0) was a reference, not a runtime dependency.
+
+## Optional paid art APIs
+
+Use the [standalone Python client](tools/art/) to make new reference art. Choose **one** stage at a time, outside the browser. Python 3.11+; no SDK required.
+
+| Provider | Key to inject into the art process only | Stages |
+| --- | --- | --- |
+| [Netwrck Account](https://netwrck.com/account) | `NETWRCK_API_KEY` | `concept` illustration or `rig` candidate |
+| [SimplexGen Account](https://simplexgen.com/account) | `SIMPLEXGEN_API_KEY` | `mesh` Pixal3D or `trellis` reconstruction |
+| [ManifoldGen Account](https://manifoldgen.com/account) | `MANIFOLDGEN_API_KEY` | `spin` hosted Blender turntable |
 
 ```sh
-git clone -b giant-heroine https://github.com/lee101/kaijuchaos.git
-cd kaijuchaos
-npm ci
-npm run dev
+# No key, upload or charge. Preview locally, then look up public pricing.
+python3 -IS tools/art/chaos_art.py concept
+python3 -IS tools/art/chaos_art.py mesh --input docs/aster/design.webp
+python3 -IS tools/art/chaos_art.py mesh --quote
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). WebGPU requires a secure context: use localhost for development and HTTPS when hosting.
+For a paid job, add `--ask-key` and paste the selected key at the hidden terminal prompt, or inject just the named environment variable from a secret manager. **Never put keys in the source, a dotenv file, a command argument or a `VITE_*` variable.** The [step-by-step examples](tools/art/README.md#2-supply-one-key-authorize-one-job) require explicit authorization, a unique run name, public-upload consent and an estimate limit. Estimates are not provider spend caps.
 
-## Build
+New files stay under ignored `aireport/art/`, not in the game. Review the outputs with the [network-disabled comparison worker](tools/review/), then adapt a rig and inspect it in motion. Do not give a coding agent provider keys or a production shell. See [SECURITY.md](SECURITY.md).
+
+## Check and build
 
 ```sh
 npm run check
+npm run test:rig
+npm run test:art       # offline HTTP fixtures; Python 3.11+
 npm run build
+npm run check:dist
+npm run preview
 ```
 
-Vite writes the game and its assets to `dist/`. Serve that directory at the site root. With the dev server running and Chrome installed, run `npx playwright test --workers=1` to check walking and channeling each power.
+Preview at [127.0.0.1:4173](http://127.0.0.1:4173). For the browser suite, leave `npm run dev` running and use `npm test` in a second terminal with Chrome installed. Only `dist/` contains the static game; use HTTPS outside loopback. See [contributing](CONTRIBUTING.md) for checks and artifact review.
 
-## Character pipeline
+## Licensing
 
-### Aster
-
-The playable character is a new, rig-first mesh based on [the original concept](docs/aster/design.webp), not a skeleton applied to the earlier static reconstruction. The game samples foot placement, two-arm aiming, facial expression, muscle and joint correctives, cloth and hair from the simulation clock. The original damage, movement, grabs, attack contacts and power traces are preserved. Aster projects energy from her palms to the true trace origin; effective reach can extend beyond her visible hands. VRM viewers use the embedded SpringBone settings and their own animation system, not the game's extra solvers.
-
-### Mio Starbell
-
-Run `python3 tools/starbell.py` to regenerate the avatar from `tools/mio.vrm`. The generator projects Mio's facial features and nine expression targets onto a sculpted face, rebuilds the body, hair and outfit, and adds 16 VRM spring chains. See [Blender instructions](tools/blender/README.md) for rebuilding the editable scene, walk, sprint and facial animations.
-
-| Front | Three-quarter | Back | Profile |
-|---|---|---|---|
-| ![Front](docs/mio/0.png) | ![Walking](docs/mio/-45.png) | ![Back](docs/mio/180.png) | ![Profile](docs/mio/90.png) |
-| ![Blink](docs/mio/22.png) | ![Portrait](docs/mio/-16.png) | ![Rear](docs/mio/135.png) | ![Book](docs/mio/-100.png) |
-
-The game steps left and right hair chains independently and drives the skirt with three linked rings of 24 radial springs. The waist is pinned; turn, acceleration, stride, landing and the raised knee influence the skirt. Each replay pose stores its own spring samples. This is a reduced cloth model, not full mesh self-collision. [Symplect3D v0.4.0](https://github.com/tuzuminami/symplect3d/releases/tag/v0.4.0) was a reference, not a runtime dependency.
-
-SpringBone-compatible VRM viewers use 12 skirt chains with thigh capsules, two hair chains with a torso capsule and separate ribbon and journal chains. Blender has keyed previews rather than the game's solver. Renderer and viewer motion will differ.
-
-The game loads the same VRM via GLTFLoader. Its WebGPU renderer targets Mio's specific single vertex-colored mesh, joint layout and morph names, not arbitrary VRMs. It animates her at runtime using the simulated stride, attack and power state. The original simulation still determines collisions, grab reach, sweep radius and power origins, so these can extend beyond the displayed character.
+The new workshop software is [MIT-licensed](tools/LICENSE). The upstream game did not include a license, so this is **not** a blanket open-source grant for the whole game. The avatars carry their own VRM settings and attribution requirements. Read [rights and credits](LICENSES.md) before reuse.
