@@ -4,7 +4,7 @@ Play as Mio Starbell, a giant anime heroine in a destructible coastal city. This
 
 ![Mio in Shiosaka Bay](docs/selection.jpg)
 
-**Mio Starbell by V5 Games**, from Netwrck's VRM collection. [Download the enhanced VRM](public/hero.vrm) or open [the Blender scene](tools/blender/Mio.blend). The VRM is also available from the game's selection screen. Its embedded VRM 1.0 usage terms and attribution apply.
+**Mio Starbell by V5 Games**, from Netwrck's VRM collection. [Download the Starlight VRM](public/hero.vrm) or open [the Blender scene](tools/blender/Mio.blend). The VRM is also available from the game's selection screen. Its embedded VRM 1.0 usage terms and attribution apply.
 
 ## First run
 
@@ -53,13 +53,15 @@ Vite writes the game and its assets to `dist/`. Serve that directory at the site
 
 ## Character pipeline
 
-Run `python3 tools/starbell.py` to regenerate the Celestial outfit from `tools/mio.vrm`. The generator retains Mio's face and nine expressions, rebuilds the body, hair and outfit, and adds four VRM spring chains. See [Blender instructions](tools/blender/README.md) for rebuilding the editable scene, walk, sprint and facial animations.
+Run `python3 tools/starbell.py` to regenerate the avatar from `tools/mio.vrm`. The generator projects Mio's facial features and nine expression targets onto a sculpted face, rebuilds the body, hair and outfit, and adds 16 VRM spring chains. See [Blender instructions](tools/blender/README.md) for rebuilding the editable scene, walk, sprint and facial animations.
 
 | Front | Three-quarter | Back | Profile |
 |---|---|---|---|
 | ![Front](docs/mio/0.png) | ![Walking](docs/mio/-45.png) | ![Back](docs/mio/180.png) | ![Profile](docs/mio/90.png) |
 | ![Blink](docs/mio/22.png) | ![Portrait](docs/mio/-16.png) | ![Rear](docs/mio/135.png) | ![Book](docs/mio/-100.png) |
 
-The game uses a fixed-step damped spring model for the twin tails, ribbon, journal and skirt. It saves the angles with each replay pose. The three skirt layers share a twist and lift field; this does not solve cloth collisions. [Symplect3D v0.4.0](https://github.com/tuzuminami/symplect3d/releases/tag/v0.4.0) was a reference, not a runtime dependency.
+The game steps left and right hair chains independently and drives the skirt with three linked rings of 24 radial springs. The waist is pinned; turn, acceleration, stride, landing and the raised knee influence the skirt. Each replay pose stores its own spring samples. This is a reduced cloth model, not full mesh self-collision. [Symplect3D v0.4.0](https://github.com/tuzuminami/symplect3d/releases/tag/v0.4.0) was a reference, not a runtime dependency.
+
+SpringBone-compatible VRM viewers use 12 skirt chains with thigh capsules, two hair chains with a torso capsule and separate ribbon and journal chains. Blender has keyed previews rather than the game's solver. Renderer and viewer motion will differ.
 
 The game loads the same VRM via GLTFLoader. Its WebGPU renderer targets Mio's specific single vertex-colored mesh, joint layout and morph names, not arbitrary VRMs. It animates her at runtime using the simulated stride, attack and power state. The original simulation still determines collisions, grab reach, sweep radius and power origins, so these can extend beyond the displayed character.

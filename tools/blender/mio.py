@@ -36,6 +36,18 @@ def animate(rig, bones, name, duration, speed):
         for tail in ["TailL", "TailR"]:
             for i in range(3):
                 pose(tail + str(i), pitch=6 * speed if not i else 0, roll=4 * speed * sin(phase - 0.5 * i))
+        for sector in range(12):
+            angle = sector * pi / 6
+            for row in range(2):
+                lag = phase - 0.38 * (row + 1)
+                push = max(0, sin(2 * angle) * cos(lag))
+                flare = (2.0 + 6 * push - 1.7 * cos(angle)) * speed / (1 + row)
+                pose(
+                    f"Hem{sector:02d}_{row}",
+                    pitch=-flare * cos(angle),
+                    roll=-flare * sin(angle),
+                    yaw=3 * sin(lag),
+                )
         for side, sign in (("left", 1), ("right", -1)):
             swing = sign * stride
             lift = max(0, -sign * sway)
@@ -120,7 +132,11 @@ def build(args):
     mapping = vrm.humanoid.human_bones.human_bone_name_to_human_bone()
     bones = {k.value: rig.pose.bones[b.node.bone_name] for k, b in mapping.items() if b.node.bone_name}
     bones.update(
-        {bone.name: bone for bone in rig.pose.bones if bone.name.startswith(("Tail", "Journal", "Ribbon"))}
+        {
+            bone.name: bone
+            for bone in rig.pose.bones
+            if bone.name.startswith(("Tail", "Journal", "Ribbon", "Hem"))
+        }
     )
     rig.show_in_front = False
     rig.data.display_type = "STICK"

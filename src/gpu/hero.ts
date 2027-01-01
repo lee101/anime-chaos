@@ -1,6 +1,7 @@
 import { SkinnedMesh } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { HeroMotion, SkinPose } from '../core/scene'
+import { ROWS, SECTORS } from '../sim/costume'
 import { globals, sceneTargets, type Stage } from './frame'
 import { lighting } from './lighting'
 
@@ -21,8 +22,18 @@ struct Avatar {
   face: vec4f,
   state: vec4f,
   energy: vec4f,
+  pleats: array<vec4f, ${ROWS * SECTORS / 4}>,
 }
 @group(1) @binding(0) var<uniform> actor: Avatar;
+fn radius(row: u32, sector: u32) -> f32 {
+  if (row == 0u) { return 0.0; }
+  let i = (row-1u)*${SECTORS}u + sector % ${SECTORS}u;
+  return actor.pleats[i/4u][i%4u];
+}
+fn cloth(row: u32, phase: f32) -> f32 {
+  let k = u32(phase);
+  return mix(radius(row,k), radius(row,k+1u), fract(phase));
+}
 struct Surface {
   @builtin(position) clip: vec4f,
   @location(0) p: vec3f,
@@ -38,17 +49,26 @@ struct Surface {
   let f = actor.face;
   var bind = p + blink*f.x + aa*f.y + happy*f.z + angry*f.w + sad*actor.state.x;
   let sway = actor.state.z;
-  let lift = actor.state.w;
-  if (j.x == 0u && p.y < 0.97) {
-    let hem = saturate((0.96-p.y)*3.0);
+  var normal = n;
+  if ((j.x == 0u || j.x >= 31u) && p.y < 1.125 && length(p.xz) > 0.12) {
+    let hem = saturate((1.125-p.y)/0.38);
+    let phase = (atan2(p.x,p.z)/6.2831853+1.0)*${SECTORS}.0;
+    let row = hem*${ROWS}.0;
+    let lo = min(u32(row),${ROWS-1}u);
+    let a = cloth(lo,phase);
+    let b = cloth(lo+1u,phase);
+    let displacement = mix(a,b,row-f32(lo));
     let twist = hem * sway;
-    let rotated = mat2x2f(cos(twist),sin(twist),-sin(twist),cos(twist)) * p.xz;
-    bind = vec3f(rotated.x, bind.y, rotated.y);
-    bind.z += hem * (0.15 * lift * p.z - 0.024 * lift);
-    bind.y += hem * (lift * 0.024 + sway * p.x * 0.25);
+    let rotation = mat2x2f(cos(twist),sin(twist),-sin(twist),cos(twist));
+    let rotated = rotation * p.xz;
+    let radial = rotated + normalize(rotated)*displacement;
+    let rise = 0.53*displacement + 1.65*displacement*displacement;
+    bind = vec3f(radial.x, bind.y+rise, radial.y);
+    let rn = rotation * n.xz;
+    normal = vec3f(rn.x, n.y + (b-a)*7.0, rn.y);
   }
   let world = m * vec4f(bind, 1);
-  return Surface(g.vp * world, world.xyz, normalize((m * vec4f(n, 0)).xyz), color);
+  return Surface(g.vp * world, world.xyz, normalize((m * vec4f(normal, 0)).xyz), color);
 }
 fn shade(s: Surface) -> BwScene {
   let n = normalize(s.n);
@@ -85,19 +105,20 @@ function animate(mesh: SkinnedMesh, motion: HeroMotion, t: number, charge: numbe
   const root = mesh.parent!
   root.position.set(x, y + (fallen ? 10 : 0), z)
   root.rotation.set(fallen ? -Math.PI / 2 : 0, Math.PI - yaw + sweep, 0, 'YXZ')
-  root.scale.setScalar(36)
+  root.scale.setScalar(34)
   const joint = (name: string) => mesh.skeleton.getBoneByName(name)!
   const hips = joint('hips')
   const cloth = motion.costume
   joint('Journal0').rotation.set(cloth?.journal ?? 0, 0, (cloth?.skirt ?? 0) * 0.5)
-  joint('Ribbon0').rotation.set(cloth?.ribbon ?? -0.03 * breath, 0, (cloth?.root ?? 0) * 0.5)
+  joint('Ribbon0').rotation.set(cloth?.ribbon ?? -0.03 * breath, 0, (cloth?.skirt ?? 0) * 0.3)
   for (const name of ['TailL', 'TailR']) {
-    const drift = Math.sin(t * 1.8 + (name === 'TailL' ? 0 : 0.6))
-    joint(name + '0').rotation.set(cloth?.trail ?? 0, 0, (cloth?.root ?? 0) + 0.022 * drift)
-    joint(name + '1').rotation.z = (cloth?.middle ?? 0) + 0.028 * drift
-    joint(name + '2').rotation.z = (cloth?.tip ?? 0) + 0.032 * drift
+    const angles = name === 'TailL' ? cloth?.left : cloth?.right
+    for (let i = 0; i < 3; i++) {
+      const breeze = 0.018 * Math.sin(t * 1.8 - i * 0.48 + (name === 'TailL' ? 0 : 0.6))
+      joint(name + i).rotation.set(angles?.[2 * i] ?? 0, 0, (angles?.[2 * i + 1] ?? 0) + breeze)
+    }
   }
-  hips.position.y = 0.9 - 0.036 * swing * swing + 0.006 * breath - 0.09 * slam
+  hips.position.y = 1.055 - 0.036 * swing * swing + 0.006 * breath - 0.09 * slam
   hips.rotation.set(0, swing * 0.11, 0.038 * swing)
   joint('spine').rotation.set(0.08 * walk + 0.36 * slam - 0.12 * shout, -0.21 * swing, 0)
   joint('head').rotation.set(-0.025 * breath - 0.23 * shout, 0.12 * swing + 0.09 * Math.sin(t), 0.04 * breath)
@@ -197,7 +218,7 @@ export class Hero {
         }),
       ),
     )
-    const data = new Float32Array(count * 16 + 12)
+    const data = new Float32Array(count * 16 + 12 + ROWS * SECTORS)
     const index = new Uint32Array(mesh.geometry.index.array)
     const buffer = (size: number, usage: number) =>
       device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST })
@@ -219,21 +240,23 @@ export class Hero {
     const face = animate(this.mesh, pose.hero, time, charge)
     const rgb = pose.color
     this.data.set(this.mesh.skeleton.boneMatrices!)
-    const lift = Math.min(1, pose.hero.speed / 14)
+    const offset = this.mesh.skeleton.bones.length * 16
     const sway = 0.022 * Math.sin(2.7 * time) + (pose.hero.costume?.skirt ?? 0)
     this.data.set(
       [
         ...face,
         hide,
         sway,
-        lift,
+        0,
         ((rgb >> 16) & 255) / 255,
         ((rgb >> 8) & 255) / 255,
         (rgb & 255) / 255,
         charge * 1.8 + 0.08,
       ],
-      this.data.length - 12,
+      offset,
     )
+    if (pose.hero.costume) this.data.set(pose.hero.costume.pleats, offset + 12)
+    else this.data.fill(0, offset + 12)
     this.stage.device.queue.writeBuffer(this.uniform, 0, this.data)
     this.stage.stats.uploadBytes += this.data.byteLength
     return this.group

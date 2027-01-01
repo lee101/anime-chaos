@@ -669,7 +669,7 @@ export function renderView(c: CameraFrame, out?: M4): M4 {
 }
 
 export interface HeroMotion {
-  costume?: { root: number; middle: number; tip: number; trail: number; ribbon: number; journal: number; skirt: number }
+  costume?: ReturnType<import('../sim/costume').Costume['sample']>
   x: number
   y: number
   z: number

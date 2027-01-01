@@ -1174,7 +1174,8 @@ export class Pilot implements DamageReceiver, RaySource {
       const speed = Math.hypot(v.x, v.z)
       this.stride += STEP * speed * 0.29
       const spin = stroke?.move === 'tail' ? Math.sin(Math.PI * stroke.age / stroke.duration) : 0
-      this.costume.step(speed, oldSpeed, yawRate, this.stride, landing, spin)
+      const kick = stroke?.move === 'stomp' ? Math.sin(Math.PI * Math.min(1, 1.8 * stroke.age / stroke.duration)) : 0
+      this.costume.step(speed, oldSpeed, yawRate, this.stride, landing, spin, kick)
     }
     this.animal.step(this.world, yawRate, oldSpeed, this.stopRate, stroke)
     this.animal.pose.settleFeet(this.animal.supports, stroke?.move === 'stomp')

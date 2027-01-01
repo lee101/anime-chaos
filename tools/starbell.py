@@ -65,7 +65,7 @@ for acc in doc["accessors"]:
 for key, bound in [("min", min), ("max", max)]:
     doc["accessors"][0][key] = [bound(axis) for axis in zip(*positions)]
 doc["nodes"][19]["name"] = "Mio Starbell"
-doc["extensions"]["VRMC_vrm"]["meta"]["version"] = "3-celestial"
+doc["extensions"]["VRMC_vrm"]["meta"]["version"] = "4-starlight"
 binary = bytearray()
 for view, chunk in zip(views, chunks):
     view.update(byteOffset=len(binary), byteLength=len(chunk))
