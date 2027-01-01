@@ -63,6 +63,8 @@ For optional outside critique, read `rubric.txt` and review the stills first. In
 
 ## Editable Blender scene and portable performance
 
+To skip the bake, download the [Aster 1.2 release](https://github.com/lee101/anime-chaos/releases/tag/aster-v1.2.0) with the VRM, Blender scene, animated glTF and two silent previews. Place the five files next to `SHA256SUMS` and run `shasum -a 256 -c SHA256SUMS` or `sha256sum -c SHA256SUMS` in that folder.
+
 ```sh
 python -m tools.aster.motion_glb "$out"
 node tools/aster/check-motion.mjs "$out"

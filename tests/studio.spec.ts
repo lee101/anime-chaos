@@ -131,6 +131,30 @@ test('small screens keep scrubbing, peak jump and orbit available', async ({ pag
   }
 })
 
+test('a phone portrait leaves space above the crown, even when zoomed', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 560 })
+  await page.goto(studio + '?clip=intro-vesper&frame=0')
+  await expect(page.locator('#status')).toBeHidden({ timeout: 20000 })
+  await page.locator('#portrait').click()
+  const saved = page.waitForEvent('download')
+  await page.locator('#capture').click()
+  const file = await saved
+  const top = await page.evaluate(async (png) => {
+    const image = new Image()
+    image.src = 'data:image/png;base64,' + png
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    const w = (canvas.width = image.width)
+    const h = (canvas.height = image.height)
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0)
+    const rgba = ctx.getImageData(0, 0, w, h).data
+    return Math.floor(rgba.findIndex((v, i) => i % 4 === 3 && v > 128) / (4 * w)) / h
+  }, readFileSync(await file.path()).toString('base64'))
+  expect(top).toBeGreaterThan(0.05)
+  expect(top).toBeLessThan(0.22)
+})
+
 test('changing even metadata disables unverified pose markers', async ({ page }) => {
   const buffer = readFileSync('public/aster.vrm')
   const i = buffer.indexOf('Aster')

@@ -208,15 +208,16 @@ export async function view(canvas: HTMLCanvasElement) {
       Math.min(pixelRatio, 2304 / Math.max(w, h), Math.sqrt(2_400_000 / (w * h))),
     )
     renderer.setSize(w, h, false)
-    const portrait = matchMedia('(max-width:760px) and (orientation:portrait)').matches
-    const bar = portrait || (!portrait && w <= 650 && h > 420) ? 46 : 0
-    // Keep full-body poses above the camera controls on narrow screens.
+    const sideControls = matchMedia('(max-height:565px) and (orientation:landscape)').matches
+    const bar = !sideControls && (matchMedia('(max-width:760px)').matches || w <= 650) ? 46 : 0
     const scale = Math.max(height / Math.max(1, h - bar), 1.98 / w)
-    camera.top = (scale * (h - bar)) / 2
-    camera.bottom = camera.top - scale * h
+    camera.top = (scale * h) / 2
+    camera.bottom = -camera.top
     camera.left = (-scale * w) / 2
     camera.right = -camera.left
-    camera.updateProjectionMatrix()
+    // Offset in screen pixels: a world-space offset would grow with zoom
+    // and crop the portrait above the camera controls on small phones.
+    camera.setViewOffset(w, h, 0, bar / 2, w, h)
     dirty = true
   }
   resize()

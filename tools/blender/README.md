@@ -2,7 +2,7 @@
 
 ## Playable Aster
 
-Use [the rig workshop](../aster/#editable-blender-scene-and-portable-performance) to generate `Aster-Playable.blend` in Blender 4.5 LTS. No add-on, cloud account or API key is required. The packed scene contains a 60 Hz in-place performance on the playable rig, with 23 clip markers, one armature action and one facial action. Jump between markers and scrub around the contacts. The clips are independent tests, so expect cuts between them.
+[Download Aster-Playable.blend](https://github.com/lee101/anime-chaos/releases/download/aster-v1.2.0/Aster-Playable.blend) or use [the rig workshop](../aster/#editable-blender-scene-and-portable-performance) to generate it in Blender 4.5 LTS. No add-on, cloud account or API key is required. The packed scene contains a 60 Hz in-place performance on the playable rig, with 23 clip markers, one armature action and one facial action. Jump between markers and scrub around the contacts. The clips are independent tests, so expect cuts between them.
 
 Use the named bone collections to isolate hands, cloth, hair or corrective joints. Render with F12 in Cycles for the studio look. In the shader editor, reconnect the labeled Principled BSDF to Surface for a regular PBR view. Keep spring preview off for this baked take. For live springs, import [the VRM](../../public/aster.vrm) instead with the VRM add-on.
 

@@ -4,7 +4,9 @@ Play as **Aster** or **Mio Starbell**, two giant anime heroines in a destructibl
 
 ![Aster selecting Rift Beam in the WebGPU game](docs/aster/heroine/select.webp)
 
-[Download Aster VRM](https://github.com/lee101/anime-chaos/raw/refs/heads/main/public/aster.vrm) · [Download Mio VRM](https://github.com/lee101/anime-chaos/raw/refs/heads/main/public/hero.vrm) · [Inspect animation extremes](docs/aster/heroine/extension.jpg) · [Build characters](tools/aster/) · [Art API guide](tools/art/)
+[Download Aster VRM](https://github.com/lee101/anime-chaos/raw/refs/heads/main/public/aster.vrm) · [Download Mio VRM](https://github.com/lee101/anime-chaos/raw/refs/heads/main/public/hero.vrm) · [Motion Studio](#motion-studio) · [Build characters](tools/aster/) · [Art API guide](tools/art/)
+
+**[Aster 1.2 downloads](https://github.com/lee101/anime-chaos/releases/tag/aster-v1.2.0)** — [Turntable](https://github.com/lee101/anime-chaos/releases/download/aster-v1.2.0/Aster-Orbit.mp4) · [Action reel](https://github.com/lee101/anime-chaos/releases/download/aster-v1.2.0/Aster-Reel.mp4) · [Editable Blender scene](https://github.com/lee101/anime-chaos/releases/download/aster-v1.2.0/Aster-Playable.blend) · [23 glTF clips](https://github.com/lee101/anime-chaos/releases/download/aster-v1.2.0/Aster-Performance.glb) · [SHA-256 checksums](https://github.com/lee101/anime-chaos/releases/download/aster-v1.2.0/SHA256SUMS)
 
 ## Play locally
 
