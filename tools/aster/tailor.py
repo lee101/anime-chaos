@@ -35,7 +35,7 @@ TORSO = np.array(
 contour = PchipInterpolator(TORSO[:, 0], TORSO[:, 1:])
 support = PchipInterpolator(
     [202, 288, 309, 329, 344, 355, 366, 372, 381, 390, 398, 407, 417, 436, 575],
-    [0, 0, 7, 24, 41, 49, 52, 52.5, 51, 46, 35, 17, 6, 0, 0],
+    [0, 0, 12, 32, 45, 49.2, 51, 51.4, 50, 46, 40, 24, 9, 0, 0],
 )
 
 
@@ -67,7 +67,7 @@ def torso(a, y, offset=0):
     z = (front + back) / 2 + ((front - back) / 2 + offset) * facing
     x0 = abs(x)
     # A smooth upper slope, separate supported volumes, and a rounded underbust.
-    depth = support(y) * (0.88 + 0.24 * bell(x0, 44, 28))
+    depth = support(y) * (0.865 + 0.278 * bell(x0, 43, 32))
     depth *= smooth(0.07, 0.72, facing) * (1 - 0.32 * bell(x, 0, 11) * bell(y, 350, 48))
     z += depth
     z += (
@@ -76,7 +76,14 @@ def torso(a, y, offset=0):
         + 2.3 * bell(x0, 11 + 0.42 * (274 - y), 5.5) * bell(y, 267, 21)
     ) * smooth(0.22, 0.77, facing)
     z += 4.6 * bell(x0, 0, 13) * bell(y, 334, 75) * smooth(0.2, -1, facing)
-    return vec(x, y, z)
+    z -= (
+        5.1
+        * bell(x0, 46 + 0.13 * (306 - y), 25)
+        * bell(y, 310, 47)
+        * smooth(-0.08, -0.73, facing)
+    )
+    slope = 4.6 * smooth(34, 85, x0) * bell(y, 264, 26)
+    return vec(x, y + slope, z)
 
 
 def complexion(x, y, z):
@@ -97,6 +104,12 @@ def complexion(x, y, z):
     )
     shade += 0.32 * bell(y, 252, 19) + 0.28 * bell(abs(x), 82, 16) * bell(y, 322, 19)
     shade += smooth(257, 306, y) * 0.14 * bell(x, 0, 7) * smooth(-19, -49, z)
+    shade += (
+        0.12
+        * bell(abs(x), 28 + 0.12 * (310 - y), 6)
+        * bell(y, 315, 28)
+        * smooth(-22, -50, z)
+    )
     return np.clip(
         vec(
             1 + light - 0.23 * shade,
@@ -114,7 +127,10 @@ def torso_weights(x, y, z):
     for k in ws:
         ws[k] *= 1 - support
     left = smooth(-16, 16, x)
-    ws.update(BustL0=support * left, BustR0=support * (1 - left))
+    tip = 0.61 * smooth(69, 97, z) * smooth(8, 26, abs(x))
+    for label, portion in [("BustL", left), ("BustR", 1 - left)]:
+        ws[label + "0"] = support * portion * (1 - tip)
+        ws[label + "1"] = support * portion * tip
     sleeve = (
         smooth(29, 76, abs(x))
         * smooth(246, 270, y)
@@ -192,20 +208,20 @@ def arm(m, side, s, start, origin):
     rows = [start]
     sections = [
         # axial position, center Y,Z, radii
-        (107, 293, -8, 28, 30),
-        (121, 292, -8, 31, 31),
-        (138, 291, -8, 30, 30),
-        (158, 291, -8, 27, 27),
-        (179, 292, -6, 25, 26),
-        (196, 292, -5, 25, 26),
-        (213, 292, -5, 24, 25),
+        (107, 298, -8, 27, 29),
+        (121, 298, -8, 29.25, 31.25),
+        (138, 296, -8, 28, 29.5),
+        (158, 294, -8, 26, 27),
+        (179, 292, -6, 24, 25.7),
+        (196, 292, -5, 24.5, 26),
+        (213, 292, -5, 24.3, 25),
         (230, 293, -6, 23, 23),
         (251, 292, -8, 21, 21),
         (269, 291, -10, 19, 19),
         (280, 290, -11, 18, 18),
         (286, 290, -11, 18, 18),
-        (290, 290, -11, 18.5, 18.5),
-        (295, 290, -10, 18, 18),
+        (290, 290, -11, 19.5, 19),
+        (295, 290, -10, 19, 19),
         (302, 290, -8, 18.5, 19),
         (313, 290, -5, 21, 21),
         (330, 290, -4, 23, 22.5),
@@ -220,7 +236,7 @@ def arm(m, side, s, start, origin):
         fullness = bell(x, 191, 44) * np.maximum(0, dz) ** 2
         p = vec(
             s * x,
-            y + w * dy - 2.2 * bell(x, 126, 28) * np.maximum(0, -dy),
+            y + w * dy - 2.2 * bell(x, 134, 28) * np.maximum(0, -dy),
             z + d * dz + 1.9 * fullness - 1.5 * bell(x, 289, 7) * np.maximum(0, dz),
         )
         if x == 107:
@@ -242,10 +258,12 @@ def arm(m, side, s, start, origin):
         a,
         [
             (side + "Shoulder", 47, 112),
-            (side + "Deltoid", 95, 162),
-            (side + "UpperArm", 238, 288),
-            (side + "Elbow", 292, 345),
-            (side + "LowerArm", 440, 478),
+            (side + "Deltoid", 87, 170),
+            (side + "UpperArm", 223, 306),
+            (side + "Elbow", 274, 359),
+            (side + "LowerArm", 310, 382),
+            (side + "Pronation", 364, 438),
+            (side + "Radius", 449, 478),
             (side + "Hand", 0, 0),
         ],
     )
@@ -308,7 +326,10 @@ def embroidery(m):
     fold += bell(v, 0.205 + 0.02 * np.cos(12 * a), 0.012) * bell(a, 1.01, 0.21)
     sheen = bell(seam, 0.36 + 0.07 * bell(v, 0.58, 0.22), 0.052) * bell(v, 0.65, 0.27)
     edge = bell(seam, 0.842 + 0.17 * bell(v, 0.55, 0.27), 0.024) * smooth(0.22, 0.46, v)
-    fabric = paint(fabric, "c8c1c7", 0.34 * fold + 0.15 * edge + 0.17 * sheen)
+    sparkle = bell(v, 0.118 + 0.034 * np.sin(8 * a), 0.011) * bell(a, 0.692, 0.145)
+    fabric = paint(
+        fabric, "dbd8e8", 0.44 * fold + 0.19 * edge + 0.17 * sheen + 0.43 * sparkle
+    )
     piping = (
         bell(seam, division, 0.032) + bell(seam, 0, 0.027) + bell(seam, 1.37, 0.048)
     )
@@ -432,9 +453,9 @@ def harness(m, s, side, back):
         angle += width * np.sin(u * TAU) / contour(height)[..., 0]
         if back:
             angle = np.pi - angle
-        return torso(s * angle, height, 2.25 + 1.45 * np.cos(u * TAU))
+        return torso(s * angle, height, 1.56 + 1.35 * np.cos(u * TAU))
 
-    u, v = rings(12, 30)
+    u, v = rings(12, 48)
     m.grid(
         side + ("halter back" if back else "halter"),
         band(u, v),
@@ -521,16 +542,40 @@ def bodice(m):
             ts = np.linspace(0.12, 0.918, 32)
             division = angle + 0.17 * bell(ts, 0.55, 0.3) + 0.09 * (1 - ts)
             line(m, "Side boning", panel(s * division, ts, 0.84), 0.94, "brass", n=5)
+        for k in range(6):
+            edge = 0.205
+            t = 0.19 + 0.129 * k
+            a = s * (np.pi - edge)
+            p = panel(a, t, 1.3)
+            m.jewel(
+                side + " grommet",
+                p,
+                (3.15, 3.3, 1.55),
+                "gold",
+                torso_weights,
+                n=9,
+                rows=5,
+            )
+            m.jewel(
+                side + " eyelet",
+                p + vec(0, 0, -1.08),
+                (1.95, 2.01, 1.17),
+                "midnight",
+                torso_weights,
+                n=8,
+                rows=5,
+            )
         for k in range(5):
             u = np.linspace(0, 1, 9)
-            angle = np.pi - 0.22 + 0.44 * u
-            t = 0.19 + 0.129 * k + 0.14 * (u if s > 0 else 1 - u)
+            angle = np.pi - 0.205 + 0.41 * u
+            t = 0.19 + 0.129 * k + 0.129 * (u if s > 0 else 1 - u)
+            rise = (4.7 if s > 0 else 1.72) * np.sin(u * np.pi) ** 1.33
             line(
                 m,
                 "Corset lacing",
-                panel(np.where(angle > np.pi, angle - TAU, angle), t, 1.4),
-                1.6,
-                "carmine",
+                panel(np.where(angle > np.pi, angle - TAU, angle), t, 1.48 + rise),
+                1.42,
+                "satin",
             )
     brooch(m, "Necklace ", 267, 0.82, 5.0)
     brooch(m, "Star clasp ", 402, 1.04, 15.0)

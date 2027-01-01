@@ -100,21 +100,31 @@ def cel(material):
         times(0.62, streak(stripe, 0.58, 0.72, 0.09)),
     )
     canopy = times(streak(rz, 0.26, 0.43, 0.11), streak(rx, -0.81, 0.55, 0.21))
-    reflected_light = plus(times(vertical, 0.048), times(canopy, 0.074))
+    bright = times(streak(stripe, -0.752, -0.729, 0.022), band(-0.22, 0.53, rz))
+    reflected_light = plus(
+        plus(times(vertical, 0.072), times(canopy, 0.107)), times(bright, 0.22)
+    )
     glaze = times(
         reflected_light, plus(leather, plus(times(metal, 4), times(socks, 0.21)))
     )
     pigment = blend(pigment, (0.84, 0.84, 1, 1), glaze, "ADD")
     glint = dot(reflected, Vector((-0.48, -0.90, 0.44)).normalized())
-    gloss = mathnode("POWER", mathnode("MAXIMUM", glint, 0.0), 72)
+    gloss = mathnode("POWER", mathnode("MAXIMUM", glint, 0.0), 93)
     spec = plus(
         plus(times(metal, 1.4), times(gem, 0.86)),
-        plus(times(leather, 0.109), times(socks, 0.037)),
+        plus(times(leather, 0.26), times(socks, 0.071)),
     )
     pigment = blend(pigment, (1.0, 0.96, 0.91, 1), times(gloss, spec), "ADD")
     # A secondary, broad highlight sits across the grain of the dyed locks.
-    satin = times(streak(rz, 0.32, 0.45, 0.21), times(hair, 0.019))
+    tangent = node("Tangent", direction_type="UV_MAP", uv_map="")
+    fibre = mathnode("ABSOLUTE", dot(tangent, reflected), 0)
+    satin = times(
+        streak(rz, 0.24, 0.48, 0.18),
+        times(hair, plus(0.014, times(0.046, band(0.27, 0.08, fibre)))),
+    )
     pigment = blend(pigment, (0.59, 0.55, 1.0, 1), satin, "ADD")
+    silk = times(times(streak(rz, 0.21, 0.36, 0.19), cloth), 0.043)
+    pigment = blend(pigment, (1, 0.24, 0.12, 1), silk, "ADD")
     rim = band(0.61, 0.17, facing)
     strength = plus(
         plus(times(cloth, 0.09), times(metal, 0.32)), plus(0.014, times(hair, 0.044))

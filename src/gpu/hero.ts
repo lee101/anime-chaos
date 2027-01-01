@@ -5,6 +5,8 @@ import type { DrawFrame, HeroMotion, SkinPose } from '../core/scene'
 import { AsterRig, ASTER_HEIGHT_SCALE } from '../sim/aster'
 import { beat } from '../sim/choreography'
 import { ROWS, SECTORS } from '../sim/costume'
+import { asterMaterial } from './aster-material'
+import { crest } from './crest'
 import { globals, sceneTargets, type Stage } from './frame'
 import { lighting } from './lighting'
 import { texture2D } from './textures'
@@ -110,7 +112,19 @@ struct Surface {
   }`
   }
   let world = m * vec4f(bind, 1);
-  return Surface(g.vp * world, world.xyz, normalize((m * vec4f(normal, 0)).xyz), color, uv, finish);
+  ${
+    isAster
+      ? `
+  // Cofactors give the inverse-transpose direction without a matrix
+  // inverse. Arm and leg volume correctives use non-uniform scales.
+  let a=m[0].xyz;
+  let b=m[1].xyz;
+  let d=m[2].xyz;
+  let shading = mat3x3f(cross(b,d),cross(d,a),cross(a,b))*normal;
+  `
+      : 'let shading = (m * vec4f(normal, 0)).xyz;'
+  }
+  return Surface(g.vp * world, world.xyz, normalize(shading), color, uv, finish);
 }
 fn shade(s: Surface) -> BwScene {
   let n = normalize(s.n);
@@ -118,7 +132,7 @@ fn shade(s: Surface) -> BwScene {
   var c = s.color;
   ${isAster ? 'c *= textureSample(pigments, pigmentFilter, s.uv).rgb;' : ''}
   let dye = actor.state.y;
-  if (dye > 0.0 && ${isAster ? 's.finish.x == 6.0 && c.r > 4.0*c.g' : 'c.b > c.g * 1.12 && c.r > c.g * 1.3'}) {
+  if (dye > 0.0 && ${isAster ? 'round(s.finish.x) == 6.0 && c.r > 4.0*c.g' : 'c.b > c.g * 1.12 && c.r > c.g * 1.3'}) {
     let pigment = select(vec3f(1,0.2,0.08),select(vec3f(0.15,0.68,1),vec3f(0.55,0.2,1),dye>2.5),dye>1.5);
     c = mix(c, pigment * max(c.r,c.b), 0.82);
   }
@@ -126,14 +140,7 @@ fn shade(s: Surface) -> BwScene {
   let glow = actor.energy.rgb * actor.energy.w * (0.03 + rim);
   ${
     isAster
-      ? `
-  let skin = s.finish.x < 4.5;
-  let face = s.finish.x > 1.5 && skin;
-  let reflectivity = select(0.53,0.24,skin);
-  let edge = vec3f(.55,.46,.9) * rim * select(.055,.01,skin);
-  let fill = c * select(.39,.64,face);
-  return pbr(s.p, n, c * (0.7 + 0.3*band), s.finish.y, s.finish.z * reflectivity, fill + edge + glow);
-  `
+      ? asterMaterial
       : 'return pbr(s.p, n, c * (0.64 + 0.36*band), 0.64, 0.0, c*0.34 + glow);'
   }
 }
@@ -157,8 +164,8 @@ function animate(mesh: SkinnedMesh, motion: HeroMotion, t: number, charge: numbe
   const shout = move === 'roar' ? hit : 0
   const stomp = move === 'stomp' ? Math.sin(Math.PI * Math.min(1, progress * 1.8)) : 0
   const root = mesh.parent!
-  root.position.set(x, y + (fallen ? 10 : 0), z)
-  root.rotation.set(fallen ? -Math.PI / 2 : 0, Math.PI - yaw + sweep, 0, 'YXZ')
+  root.position.set(x, y + (fallen && !rig ? 10 : 0), z)
+  root.rotation.set(fallen && !rig ? -Math.PI / 2 : 0, Math.PI - yaw + sweep, 0, 'YXZ')
   root.scale.setScalar(rig ? ASTER_HEIGHT_SCALE : 34)
   if (rig) {
     const face = rig.pose(motion, t, charge)
@@ -409,6 +416,9 @@ export class Hero {
   }
 
   cast(frame: DrawFrame) {
+    if (this.rig && frame.skin?.hero?.signature) {
+      crest(frame, this.rig.palm('left'), this.rig.palm('right'))
+    }
     if (frame.skin?.hero?.focus) this.rig?.cast(frame.beams, frame.skin, frame.time)
   }
 

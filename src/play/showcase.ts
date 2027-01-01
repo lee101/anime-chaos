@@ -1,4 +1,5 @@
 import { DEG, lerp, set, smoothstep } from '../core/math'
+import { isAster } from '../core/heroine'
 import { Bone as B, type Rig } from '../core/rig'
 import { Batch, createSky, type DrawFrame } from '../core/scene'
 import { isDuel, type District, type Light, type SceneOptions, type Titan } from '../core/world'
@@ -178,6 +179,21 @@ export class Showcase {
         c.yaw = arc + 0.026 * drift - 0.05 * reveal
         set(c.focus, apron.x - reveal * (12 - 7 * portrait), aimY, apron.z)
       }
+    } else if (isAster) {
+      const arc = bearing[district] * DEG
+      const compact = 1 - smoothstep(0.58, 1.28, c.aspect)
+      const turn = { vesper: 18, caldera: -28, nacre: 30 }[titan]
+      this.pose(titan, x, z, Math.PI + arc - turn * DEG, t, 1)
+      // Keep the eyes above the power dock, not at the centre of a
+      // quadruped-sized shot. Zoom the lens rather than crossing rooftops.
+      const span = Math.max(53 + compact * 27, 40 / c.aspect)
+      const aim = 62 - span * lerp(0.375, 0.288, compact)
+      const shift = lerp(7, 0, compact)
+      c.yaw = arc + 0.071 * drift - 0.06 * reveal
+      set(c.focus, x - shift * Math.cos(c.yaw), aim, z - shift * Math.sin(c.yaw))
+      eyeY = 34 + lift
+      range = 81 + 6 * compact
+      c.fovY = 2 * Math.atan((span * (1 + 0.14 * reveal)) / (2 * range))
     } else {
       const profile = stance[titan]
       const arc = bearing[district] * DEG
@@ -274,7 +290,17 @@ export class Showcase {
       )
     }
     model.skin.hero = {
-      x, y: 0, z, yaw, speed: 0, stride: 0, progress: 0, grip: false, fallen: false, showroom: true,
+      x,
+      y: 0,
+      z,
+      yaw,
+      speed: 0,
+      stride: 0,
+      progress: 0,
+      grip: false,
+      fallen: false,
+      showroom: true,
+      signature: this.selection.rival ? undefined : titan,
     }
     model.skin.charge = 1
     model.skin.emissive = 1.15 + 0.38 * breath

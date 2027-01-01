@@ -1,5 +1,6 @@
 import { clamp } from '../core/math'
 import { STEP } from '../core/world'
+import { Fabric } from './fabric'
 import type { Stroke } from './combat'
 import { beat } from './choreography'
 
@@ -7,8 +8,8 @@ class Spring {
   private velocity = 0
   angle = 0
 
-  step(target: number, frequency: number, min: number, max: number) {
-    const acceleration = (target - this.angle) * frequency ** 2 - this.velocity * frequency * 1.25
+  step(target: number, frequency: number, min: number, max: number, drag = 1.25) {
+    const acceleration = (target - this.angle) * frequency ** 2 - this.velocity * frequency * drag
     this.velocity += STEP * acceleration
     const next = this.angle + STEP * this.velocity
     this.angle = clamp(next, min, max)
@@ -90,18 +91,39 @@ class Locks {
 class Ponytail {
   private bend = Array.from({ length: 5 }, () => new Spring())
   private swing = Array.from({ length: 5 }, () => new Spring())
+  private age = 0
 
   constructor(private readonly rate = 1) {}
 
   step(run: number, turn: number, sway: number, inertia: number, jolt: number, torque: number) {
-    let pitch = run * 0.34 + 0.24 * inertia - 0.42 * jolt + Math.abs(torque) * 0.08
-    let roll = turn * 0.35 + sway * 0.095 - 0.11 * torque
+    this.age = (this.age + STEP) % (20 * Math.PI)
+    const split = this.rate - 1
+    let pitch = run * 0.29 + 0.205 * inertia - 0.37 * jolt + Math.abs(torque) * 0.08
+    let roll = turn * 0.325 + sway * 0.083 - 0.11 * torque
     for (let i = 0; i < 5; i++) {
-      const frequency = (17 - 2 * i) * this.rate
-      this.bend[i].step(pitch, frequency, i ? -0.08 : -0.13, i ? 0.16 : 0.4)
-      this.swing[i].step(roll, frequency, i ? -0.14 : -0.31, i ? 0.14 : 0.31)
-      pitch = 0.49 * this.bend[i].angle
-      roll = 0.54 * this.swing[i].angle
+      // The ends are lighter and experience their own drag. The two
+      // flanking falls catch crosswinds on opposite sides of the core.
+      const frequency = (18 - 2.35 * i) * this.rate
+      const weight = i / 4
+      const gust = 0.025 + 0.065 * run + 0.083 * Math.abs(turn)
+      const phase = 3.7 * this.age - i * 1.01 + split * 5
+      const air = weight * gust
+      this.bend[i].step(
+        pitch + air * Math.sin(phase),
+        frequency,
+        i ? -0.16 : -0.15,
+        i ? 0.21 : 0.36,
+        1.32 - 0.34 * weight,
+      )
+      this.swing[i].step(
+        roll + air * Math.cos(phase) + split * weight * 0.065,
+        frequency,
+        i ? -0.185 : -0.31,
+        i ? 0.185 : 0.31,
+        1.34 - 0.37 * weight,
+      )
+      pitch = 0.52 * this.bend[i].angle
+      roll = 0.56 * this.swing[i].angle
     }
   }
 
@@ -114,6 +136,8 @@ class Support {
   private vertical = new Spring()
   private lateral = new Spring()
   private roll = new Spring()
+  private follow = new Spring()
+  private previous = 0
 
   step(
     side: number,
@@ -123,20 +147,42 @@ class Support {
     inertia: number,
     jolt: number,
     torque: number,
+    bend: number,
+    partner: number,
   ) {
-    // Small, tightly damped travel for the fitted bodice, driven by acceleration.
+    // Two coupled, damped layers under a fitted garment. Follow-through
+    // is relative to the support, never an additive displacement each tick.
+    const change = clamp((bend - this.previous) / STEP, -4, 4)
+    this.previous = bend
+    const bias = 0.14 * (partner - this.vertical.angle)
     this.vertical.step(
-      0.051 * bounce + 0.018 * side * sway + 0.19 * jolt - 0.042 * inertia,
-      23,
+      0.048 * bounce +
+        0.013 * side * sway +
+        0.17 * jolt -
+        0.039 * inertia +
+        0.014 * bend -
+        0.009 * change +
+        bias,
+      22 + side * 0.33,
       -0.075,
       0.085,
     )
     this.lateral.step(-0.034 * turn + 0.022 * sway + 0.028 * torque, 20, -0.042, 0.042)
     this.roll.step(0.016 * side * bounce + 0.021 * turn + 0.015 * torque, 26, -0.03, 0.03)
+    this.follow.step(this.vertical.angle, 16, -0.084, 0.088, 1.16)
+  }
+
+  get offset() {
+    return this.vertical.angle
   }
 
   sample() {
-    return [this.vertical.angle, this.lateral.angle, this.roll.angle]
+    return [
+      this.vertical.angle,
+      this.lateral.angle,
+      this.roll.angle,
+      clamp(this.follow.angle - this.vertical.angle, -0.045, 0.045),
+    ]
   }
 }
 
@@ -166,6 +212,7 @@ class Muscles {
 
 // Integrate on the simulation clock. Render and replay only read the sampled angles.
 export class Costume {
+  private fabric = new Fabric()
   private ponytail = new Ponytail()
   private veil = new Ponytail(0.76)
   private fan = new Ponytail(1.21)
@@ -197,7 +244,7 @@ export class Costume {
     const run = clamp(speed / 19, 0, 1)
     const hand =
       stroke?.move === 'left' ? 1 : stroke?.move === 'right' || stroke?.move === 'bite' ? -1 : 0
-    this.grasp.step(grip ? 1 : 0, 21, 0, 1)
+    this.grasp.step(grip ? 1 : 0, 16, 0, 1)
     const load = Math.max(this.grasp.angle, power * 0.71, action.brace * 0.72)
     this.flexL.step(
       1,
@@ -224,6 +271,7 @@ export class Costume {
       action.whirling,
       action.kick,
       hand * (action.drive - action.wind),
+      (stroke?.move === 'smash' ? action.drive : 0) + 0.31 * action.follow - 0.32 * action.kick,
     )
   }
 
@@ -236,6 +284,7 @@ export class Costume {
     spin: number,
     kick = 0,
     torque = 0,
+    bend = 0,
   ) {
     const running = Math.min(1, speed / 15)
     const inertia = clamp((speed - previous) / STEP / 22, -1, 1)
@@ -246,9 +295,11 @@ export class Costume {
     this.ponytail.step(running, turn, sway, inertia, jolt, torque)
     this.veil.step(running, turn, sway, inertia, jolt, torque)
     this.fan.step(running, turn, sway, inertia, jolt, torque)
-    this.supportL.step(1, bounce, turn, sway, inertia, jolt, torque)
-    this.supportR.step(-1, bounce, turn, sway, inertia, jolt, torque)
+    const left = this.supportL.offset
+    this.supportL.step(1, bounce, turn, sway, inertia, jolt, torque, bend, this.supportR.offset)
+    this.supportR.step(-1, bounce, turn, sway, inertia, jolt, torque, bend, left)
     this.pleats.step(running, stride, inertia, turn, jolt, kick)
+    this.fabric.step(running, stride, turn, inertia, jolt, kick, torque)
     this.left.step(1, turn, sway, running, inertia, jolt)
     this.right.step(-1, turn, sway, running, inertia, jolt)
     this.ribbon.step(0.1 * bounce - 0.18 * inertia - 0.4 * jolt, 19, -0.25, 0.045)
@@ -274,6 +325,7 @@ export class Costume {
       left: this.left.sample(),
       right: this.right.sample(),
       pleats: this.pleats.sample(),
+      fabric: this.fabric.sample(),
       ribbon: this.ribbon.angle,
       journal: this.journal.angle,
       skirt: this.skirt.angle,

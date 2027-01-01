@@ -97,6 +97,9 @@ class Load {
 
 export class Fall {
   private age = 0
+  get elapsed() {
+    return this.age
+  }
   private readonly hip: V3
   private readonly lip = v3()
   private readonly lead: number

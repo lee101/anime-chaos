@@ -20,6 +20,7 @@ export function beat(move: Move | undefined, progress: number) {
     move === 'stomp' ? smoothstep(0.04, 0.5, before) * (1 - smoothstep(0.53, 1, before)) : 0
   const spin = move === 'tail' ? smoothstep(0.09, 0.86, p) : 0
   return {
+    before,
     wind,
     drive,
     brace,

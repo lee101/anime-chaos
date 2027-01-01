@@ -25,20 +25,20 @@ def silk(m):
         fibers = np.maximum(0, np.sin(106 * u + 2 * np.sin(10 * v + 20 * u))) ** 14
         ink = paint(ink, glint, 0.16 * fibers * sheen * bell(v, 0.4, 0.4))
         broken = np.clip(0.7 + 0.47 * np.cos(41 * u) + 0.32 * np.sin(109 * u), 0, 1)
-        feather = abs(shaft - shine) - 0.011 - 0.022 * broken
-        band = smooth(0.014, -0.007, feather) * (0.44 + 0.27 * broken)
+        feather = abs(shaft - shine - 0.018 * np.sin(19 * u)) - 0.009 - 0.018 * broken
+        band = smooth(0.014, -0.007, feather) * (0.19 + 0.35 * broken)
         ink = paint(
             ink,
             glint,
             (
-                0.16 * bell(shaft, shine, 0.12)
+                0.22 * bell(shaft, shine, 0.12)
                 + band
                 + 0.23 * bell(shaft, shine + 0.02, 0.046) * fibers
             )
             * sheen,
         )
         ink = paint(
-            ink, "bca6d0", 0.18 * bell(shaft, shine - 0.02, 0.012) * sheen * broken
+            ink, "dfbfee", 0.21 * bell(shaft, shine - 0.018, 0.009) * sheen * broken**3
         )
         edge = (0.48 + 0.42 * bell(v, shine, 0.2)) * bell(
             u, 0.393, 0.006
@@ -137,6 +137,50 @@ def fringe(m):
             ],
         ),
     ]
+    groups.extend(
+        [
+            (
+                "temple",
+                [
+                    (2, 76, 43, 3, 2),
+                    (0, 103, 70, 7, 4),
+                    (-4, 134, 69, 7, 3),
+                    (-1, 158, 70, 2, 1),
+                    (-2, 166, 69, 0.16, 0.09),
+                ],
+            ),
+            (
+                "tuft",
+                [
+                    (-5, 77, 41, 2, 1),
+                    (-15, 88, 66, 1.9, 1),
+                    (-24, 101, 75, 1.7, 1),
+                    (-31, 132, 76, 1, 0.64),
+                    (-28, 163, 67, 0.13, 0.1),
+                ],
+            ),
+            (
+                "tuft",
+                [
+                    (5, 80, 48, 1, 1),
+                    (14, 99, 78, 1.3, 1),
+                    (17, 131, 85, 1.2, 0.72),
+                    (15, 156, 80, 0.8, 0.53),
+                    (4, 172, 72, 0.14, 0.1),
+                ],
+            ),
+            (
+                "temple",
+                [
+                    (-20, 86, 37, 2, 1),
+                    (-47, 100, 52, 2.1, 1.6),
+                    (-67, 126, 46, 1.7, 1.15),
+                    (-84, 137, 27, 1, 0.6),
+                    (-94, 133, 20, 0.12, 0.12),
+                ],
+            ),
+        ]
+    )
     for i, (pigment, path) in enumerate(groups):
         m.sweep(f"Bang {i}", path, pigment, "head", rows=20, n=12)
     for s, side in SIDES:
@@ -179,9 +223,9 @@ def fringe(m):
                     (57, 144, 25, 9, 6),
                     (56, 183, 28, 10, 8),
                     (57, 221, 32, 9, 7),
-                    (55, 249, 49, 7, 6),
-                    (44, 273, 65, 6, 4),
-                    (24, 284, 75, 0.18, 0.15),
+                    (56, 249, 46, 7, 6),
+                    (44, 276, 58, 5, 4),
+                    (23, 283, 62, 0.18, 0.15),
                 ],
             ),
             (
@@ -190,8 +234,8 @@ def fringe(m):
                     (55, 152, 24, 4, 4),
                     (65, 190, 24, 4, 3),
                     (63, 226, 29, 4, 3),
-                    (53, 266, 57, 3, 2),
-                    (33, 292, 78, 0.15, 0.15),
+                    (53, 266, 55, 3, 2),
+                    (34, 292, 65, 0.15, 0.15),
                 ],
             ),
             (
@@ -240,6 +284,41 @@ def fringe(m):
             4,
             [],
         )
+        # Separate tapered locks break up the hairline as it turns behind
+        # the ear; the short edge ends inside the mass, not in a flat ring.
+        for k, keys in enumerate(
+            [
+                [
+                    (52, 122, -54, 7, 4),
+                    (64, 157, -45, 9, 5),
+                    (57, 187, -47, 7, 5),
+                    (44, 210, -52, 5, 4),
+                    (27, 222, -51, 0.15, 0.15),
+                ],
+                [
+                    (45, 147, -68, 5, 3),
+                    (53, 180, -68, 7, 4),
+                    (40, 205, -65, 4, 3),
+                    (33, 224, -52, 2, 2),
+                    (35, 234, -43, 0.15, 0.15),
+                ],
+                [
+                    (57, 147, -48, 4, 2),
+                    (67, 171, -31, 3, 2),
+                    (59, 199, -41, 2.4, 1.7),
+                    (52, 213, -38, 1, 0.7),
+                    (44, 218, -25, 0.12, 0.12),
+                ],
+            ]
+        ):
+            m.sweep(
+                side + " nape " + str(k),
+                [(s * x, y, z, w, d) for x, y, z, w, d in keys],
+                "temple" if k != 1 else "night",
+                "head",
+                n=9,
+                rows=14,
+            )
 
 
 def pony(m):
@@ -269,10 +348,9 @@ def pony(m):
         links = [
             "Pony" + str(i + 1) if group == "Pony" else group + str(i) for i in range(4)
         ]
-        return weights(
+        binding = weights(
             y,
             [
-                ("head", 51, 83),
                 ("Pony0", 91, 148),
                 (links[0], 167, 224),
                 (links[1], 245, 312),
@@ -280,6 +358,13 @@ def pony(m):
                 (links[3], 0, 0),
             ],
         )
+        # Paint the root by distance from the elastic. A vertical ramp
+        # would pinch the outer arc as it loops back over the crown.
+        near = np.sqrt((x - 10) ** 2 + (0.9 * (y - 67)) ** 2 + (z + 64) ** 2)
+        hold = (1 - smooth(6, 63, near)) * binding["Pony0"]
+        binding["head"] = hold
+        binding["Pony0"] -= hold
+        return binding
 
     locks = [
         (
@@ -452,8 +537,9 @@ def pony(m):
         sculpt = []
         for x, y, z, r, d in points:
             depth = z - 31 * smooth(70, 172, y)
-            height = y + 8 * bell(y, 53, 41)
-            taper = mix(0.87, 1, smooth(66, 142, y))
+            height = y + 11 * bell(y, 53, 41)
+            taper = mix(0.738, 1, smooth(49, 145, y))
+            x = x * (1 - 0.083 * bell(y, 72, 63))
             sculpt.append((x, height, depth, r * taper, d * taper))
         m.sweep(
             "Pony lock " + str(k),
@@ -468,11 +554,11 @@ def pony(m):
         m.sweep(
             f"Loop {i}",
             [
-                (x, 86, -46, 13, 10),
-                (x + 1, 51, -54, 16, 16),
-                (x + 10, 34, -66, 16, 13),
-                (x + 29, 33, -84, 12, 11),
-                (x + 38, 60, -100, 9, 8),
+                (x, 86, -46, 11, 9),
+                (x + 3, 56, -54, 11, 11),
+                (x + 12, 40, -66, 12, 9),
+                (x + 26, 40, -84, 10, 8),
+                (x + 36, 61, -100, 9, 7),
             ],
             "tuft",
             "head",
@@ -545,9 +631,15 @@ def hair(m):
     silk(m)
     u, v = rings(64, 28)
     a = (u - 0.5) * TAU
-    end = mix(2.66, 1.36, smooth(-0.27, 0.56, np.cos(a)))
+    front = smooth(-0.28, 0.57, np.cos(a))
+    end = mix(
+        2.63 + 0.067 * np.cos(a * 9) + 0.043 * np.sin(a * 15),
+        1.29 + 0.057 * np.cos(6 * a),
+        front,
+    )
     lat = 0.02 + v * end
     r = 1 + 0.014 * np.cos(23 * a + v * 2) * np.sin(lat)
+    r *= 1 - smooth(0.74, 1, v) * mix(0.12, 0.27, front)
     m.grid(
         "hairline",
         vec(

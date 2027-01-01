@@ -5,7 +5,8 @@ import numpy as np
 from .geometry import TAU, smooth
 
 SIDES = ((1, "left"), (-1, "right"))
-PANELS = 16
+PANELS = 20
+HEM_ROWS = [0, 0.235, 0.49, 0.75, 1]
 FINGERS = {
     "Thumb": [(478, 292, 12), (493, 296, 24), (508, 299, 32), (523, 302, 36)],
     "Index": [(511, 290, 14), (534, 290, 15), (548, 292, 16), (561, 296, 17)],
@@ -53,11 +54,14 @@ def trunk(x, y, z):
 def skirt_weights(a, t):
     """Pin the yoke, gradually hand off to adjacent sector bones over the pleats."""
     phase = (a / TAU * PANELS) % PANELS
-    out = {"hips": 1 - smooth(0.01, 0.32, t)}
-    rows = weights(t, [("0", 0.32, 0.62), ("1", 0.64, 0.94), ("2", 0, 0)])
+    out = {"hips": 1 - smooth(0.01, 0.136, t)}
+    rows = weights(
+        t, [("0", 0.14, 0.35), ("1", 0.38, 0.6), ("2", 0.63, 0.87), ("3", 0, 0)]
+    )
     for i in range(PANELS):
         dist = np.abs((phase - i + PANELS / 2) % PANELS - PANELS / 2)
-        mix = np.maximum(0, 1 - dist) * (1 - out["hips"])
+        linear = np.maximum(0, 1 - dist)
+        mix = (0.8 * linear + 0.2 * smooth(0, 1, linear)) * (1 - out["hips"])
         for key, val in rows.items():
             out[f"Hem{i:02d}_{key}"] = mix * val
     return out
@@ -79,7 +83,7 @@ def skeleton(m):
         parent = "upperChest"
         for key, x, y, z in [
             ("Shoulder", 37, 287, -10),
-            ("UpperArm", 100, 290, -8),
+            ("UpperArm", 104, 290, -8),
             ("LowerArm", 290, 290, -11),
             ("Hand", 461, 290, -1),
         ]:
@@ -102,8 +106,10 @@ def skeleton(m):
             m.bone(side + key, parent, (s * x, y, z), True)
             parent = side + key
         for key, parent, x, y, z in [
-            ("Deltoid", "Shoulder", 100, 290, -8),
+            ("Deltoid", "Shoulder", 104, 290, -8),
             ("Elbow", "UpperArm", 290, 290, -11),
+            ("Pronation", "LowerArm", 370, 290, -4),
+            ("Radius", "LowerArm", 461, 290, -1),
             ("Bicep", "UpperArm", 201, 292, -5),
             ("Quad", "UpperLeg", 60, 750, 8),
             ("Calf", "LowerLeg", 49, 987, -11),
@@ -116,26 +122,6 @@ def skeleton(m):
     m.colliders["upperChest"] = ((0, -56, 0), (0, 72, 0), 87)
     m.colliders["head"] = ((0, -76, -6), (0, -34, 0), 64)
     m.colliders["spine"] = ((0, -40, 0), (0, 60, 0), 76)
-    for i in range(PANELS):
-        a = TAU * i / PANELS
-        chain(
-            m,
-            f"Hem{i:02d}_",
-            "hips",
-            [
-                (r * np.sin(a), y, d * np.cos(a))
-                for y, r, d in [
-                    (510, 90, 79),
-                    (560, 126, 100),
-                    (616, 154, 122),
-                    (673, 179, 145),
-                ]
-            ],
-            3.8,
-            0.59,
-            7,
-            ["leftUpperLeg", "rightUpperLeg"],
-        )
 
 
 def chain(m, name, parent, path, stiffness, drag, radius, contacts):

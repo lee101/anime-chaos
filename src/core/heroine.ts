@@ -1,13 +1,13 @@
 const avatars = {
   aster: {
     name: 'Aster',
-    file: '/aster.vrm',
+    file: './aster.vrm',
     download: 'Aster.vrm',
-    credit: 'Aster · Giant Chaos',
+    credit: 'Aster · Anime Chaos',
   },
   mio: {
     name: 'Mio',
-    file: '/hero.vrm',
+    file: './hero.vrm',
     download: 'Mio-Starbell.vrm',
     credit: 'Mio Starbell by V5 Games',
   },

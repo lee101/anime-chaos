@@ -845,7 +845,7 @@ function fitMargins(rig: Rig): Rig {
  * to writeBuffer, including when the rig has no fitted margins. */
 export async function loadRig(id: string): Promise<Rig> {
   if (!/^[a-z0-9][a-z0-9_-]*$/.test(id)) throw new Error(`Invalid model id: ${id}`)
-  const base = `/models/${id}`
+  const base = `./models/${id}`
   const url = `${base}.bin`
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status} ${response.statusText}`)

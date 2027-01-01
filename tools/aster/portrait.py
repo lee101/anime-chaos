@@ -16,13 +16,14 @@ PROFILE = np.array(
         (126, 61.5, 63, -91),
         (152, 62, 67, -94),
         (170, 61, 65.7, -90),
-        (183, 58, 65, -84),
-        (195, 53, 64, -75),
-        (205, 46, 62.8, -56),
-        (215, 36.5, 62, -32),
-        (227, 22, 59.5, 3),
-        (237, 8, 57, 31),
-        (240, 0.6, 51, 48),
+        (183, 57.5, 65, -84),
+        (195, 52, 64, -75),
+        (205, 44.5, 61.8, -56),
+        (215, 35, 61, -32),
+        (226, 21, 57.5, 3),
+        (233, 11, 57, 24),
+        (237, 6, 55, 36),
+        (240, 0.6, 50, 48),
     ]
 )
 profile = PchipInterpolator(PROFILE[:, 0], PROFILE[:, 1:])
@@ -39,10 +40,10 @@ def shape(x, y):
 
 def relief(x, y):
     return (
-        bell(x, 0, 5.25) * bell(y, 198, 4.3) * 8.7
-        + bell(x, 0, 6.8) * bell(y, 190, 15.5) * 6.3
-        + bell(x, 0, 13) * bell(y, 216, 5) * 2.1
-        + bell(x, 0, 12) * bell(y, 231, 6) * 1.4
+        bell(x, 0, 5.75) * bell(y, 198, 5.0) * 6.4
+        + bell(x, 0, 6.9) * bell(y, 190, 15.5) * 5.8
+        + bell(x, 0, 13) * bell(y, 216, 5) * 2.36
+        + bell(x, 0, 12) * bell(y, 231, 5.25) * 1.9
         - bell(abs(x), 27, 15) * bell(y, 176, 9) * 1.8
         + bell(abs(x), 31, 15) * bell(y, 190, 8) * 1.8
         - bell(abs(x), 31, 11) * bell(y, 207, 12) * 1.2
@@ -112,17 +113,17 @@ def cheek_map(m):
 
 def eye_curve(u):
     span = np.maximum(0, np.sin(np.pi * np.clip(u, 0, 1)))
-    top = 181.8 - 11.4 * u - 5.1 * span**0.87
-    bottom = 181.8 - 9.8 * u + 9.4 * span**0.82
+    top = 181.7 - 11.1 * u - 5.8 * span**0.87
+    bottom = 181.7 - 9.5 * u + 9.95 * span**0.82
     return top, bottom
 
 
 def eye_paint(m, side, s):
     u, v = canvas(384, 224)
     top, base = eye_curve(u)
-    x = (u - 0.448) * 39.4
+    x = (u - 0.455) * 39.2
     y = mix(top, base, v) - 178
-    r = np.hypot(x / 9.1, y / 11.15)
+    r = np.hypot(x / 9.34, y / 11.65)
     theta = np.arctan2(y, x)
     sclera = paint(
         rgb("fff6eb"),
@@ -147,7 +148,8 @@ def eye_paint(m, side, s):
     )
     iris = paint(iris, "401529", smooth(0.77, 0.96, r) + 0.7 * smooth(-1, -7, y))
     iris = paint(iris, "280d1d", smooth(0.43, 0.34, np.hypot(x / 7.5, y / 12.5)))
-    iris = paint(iris, "ffdf87", 0.9 * bell(r, 0.46, 0.045) * smooth(1, 4, y))
+    iris = paint(iris, "ffba32", 0.45 * bell(r, 0.72, 0.21) * smooth(1, 5, y))
+    iris = paint(iris, "ffe58d", 0.95 * bell(r, 0.46, 0.05) * smooth(1, 4, y))
     color = paint(sclera, iris, smooth(1.025, 1, r))
     color = paint(color, "441334", 0.43 * smooth(0.37, 0, v))
     for dx, dy, radius in [(-4.2, -2.32, 1.97), (4.2, 3.3, 0.96), (-1.35, -4.65, 0.74)]:
@@ -164,7 +166,7 @@ def eye(m, s, side):
 
     # Each expression moves the eyeliner and sclera together.
     def lid(u, v, key):
-        x = 9.6 + 39.4 * u
+        x = 8.5 + 39.2 * u
         top, base = eye_curve(u)
         if key == "blink" or key == "blink" + side.title():
             top = 181 - 8 * u + 5.2 * np.sin(u * np.pi)
@@ -216,7 +218,7 @@ def eye(m, s, side):
 
     def lashes(u, v, key):
         x, y = lid(u, 0, key)
-        thickness = 0.3 + 4.65 * np.sin(0.76 * np.pi * u) ** 0.92 + 0.94 * u
+        thickness = 0.25 + 3.85 * np.sin(0.76 * np.pi * u) ** 0.92 + 0.86 * u
         if key and key.startswith("blink"):
             thickness *= 0.6
         y += (v - 0.79) * thickness
@@ -236,7 +238,7 @@ def eye(m, s, side):
     ):
 
         def wing(u, v, key, reach=reach, rise=rise, width=width, k=k):
-            x = s * (45 + reach * u)
+            x = s * (43.9 + reach * u)
             y = 169 + rise * u**1.34 + (v - 0.5) * width * (1 - 0.97 * u) + k * 1.48
             if key and key.startswith("blink"):
                 y += 3 - u
@@ -255,10 +257,10 @@ def eye(m, s, side):
     u, v = rings(20, 1)
 
     def arch(key):
-        x = s * (11 + 34 * u)
+        x = s * (9.5 + 35 * u)
         y = 163 - 7.4 * np.sin(np.pi * 0.78 * u) - 1.9 * u
         if key == "angry":
-            y += 4.4 * (1 - u) - 1.6 * u
+            y += 5.6 * (1 - u) - 1.92 * u
         if key == "sad":
             y -= 6 * (1 - u) - 3 * u
         if key == "happy":
@@ -287,7 +289,7 @@ MOUTH = {
     "ou": (5, 6, 0.1),
     "ee": (13, 6, 1),
     "oh": (7, 11, 0),
-    "happy": (13, 1.6, 4.3),
+    "happy": (13.8, 2.7, 5.4),
     "angry": (9, 0.3, -1.2),
     "sad": (8, 0.22, -2.6),
     "surprised": (5, 5, 0.3),

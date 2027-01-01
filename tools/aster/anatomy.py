@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .geometry import TAU, bell, rings, smooth, vec
+from .geometry import TAU, bell, curve, mix, rings, smooth, vec
 from .palette import canvas, paint, rgb, tile
 from .rig import FINGERS, SIDES, finger_names, weights
 
@@ -20,9 +20,11 @@ def stockings(m):
         + 0.27 * bell(v, 0.36 - warp, 0.018)
         + 0.23 * bell(v, 0.95, 0.052),
     )
-    base = paint(
-        base, "7c645d", 0.23 * bell(u, 0.458 + warp, 0.023) * bell(v, 0.25, 0.41)
-    )
+    streak = bell(u, 0.457 + warp, 0.011 + 0.012 * bell(v, 0.17, 0.11))
+    light = smooth(0.46, 0.33, v) + 0.58 * bell(v, 0.594, 0.084)
+    base = paint(base, "a58274", 0.29 * streak * light)
+    base = paint(base, "18101c", 0.72 * bell(v, 0, 0.075))
+    base = paint(base, "674751", 0.28 * bell(u, 0.013, 0.006))
     tile(m, "smoke", base, "sock")
 
 
@@ -35,8 +37,8 @@ def leg(m, s, side):
         skin = weights(
             y,
             [
-                (thigh, 801, 881),
-                (side + "Knee", 883, 967),
+                (thigh, 793, 899),
+                (side + "Knee", 869, 974),
                 (shin, 1138, 1193),
                 (ankle, 0, 0),
             ],
@@ -85,16 +87,16 @@ def leg(m, s, side):
         [
             (62, 703, 7, 54, 56),
             (62, 723, 8, 52, 54),
-            (61, 760, 9, 47, 51),
-            (58, 799, 10, 41, 46),
-            (53, 839, 13, 35, 39),
-            (50, 864, 14, 32.6, 35),
-            (49, 882, 16, 33, 35),
-            (48, 899, 13, 32, 34),
-            (48, 918, 5, 33, 36),
-            (49, 947, -6, 36, 40),
-            (50, 976, -11, 37, 41),
-            (50, 1000, -13, 35, 38),
+            (61, 760, 9, 46.5, 51),
+            (58, 799, 10, 40, 45),
+            (53, 839, 13, 34, 38),
+            (50, 864, 14, 32.5, 35.5),
+            (49, 882, 16, 34, 36.5),
+            (48, 899, 13, 32.5, 36),
+            (48, 918, 5, 32.75, 36),
+            (49, 947, -6, 34.5, 39),
+            (50, 976, -11, 35.5, 41),
+            (50, 1000, -13, 34, 38),
             (48, 1034, -14, 31, 33),
             (45, 1086, -15, 24, 27),
             (43, 1134, -17, 18.7, 21),
@@ -102,7 +104,7 @@ def leg(m, s, side):
             (43, 1186, -16, 19, 22),
         ],
         "smoke",
-        37,
+        51,
     )
     sock(
         "welt",
@@ -125,16 +127,49 @@ def leg(m, s, side):
         )
 
     # Cross section follows the angle of the instep and levels out beneath the toes.
-    def shoe(name, keys, color, rows=12):
-        from .geometry import curve
-
+    def shoe(name, keys, color, rows=12, opening=False):
         u, v = rings(24, rows)
         a = TAU * (u - 0.5)
-        y, z, width, depth, tilt = np.moveaxis(curve(keys, v), -1, 0)
-        q = np.radians(tilt)
-        x = (43 + smooth(-17, 98, z) * 9) * s + width * np.sin(a)
-        p = vec(x, y - np.sin(q) * depth * np.cos(a), z + np.cos(q) * depth * np.cos(a))
-        m.grid(side + " " + name, p, color, ankle, cap="se")
+
+        def last(t, pad):
+            y, z, width, depth, tilt = np.moveaxis(curve(keys, t), -1, 0)
+            q = np.radians(tilt)
+            x = (43 + smooth(-17, 98, z) * 9) * s + (width + pad) * np.sin(a)
+            r = (depth + pad) * np.cos(a)
+            return vec(x, y - np.sin(q) * r, z + np.cos(q) * r)
+
+        if opening:
+            # A dark stocking across the instep, outlined by the curved
+            # edge of the lacquered pump. Share a last with the shoe.
+            opening = (
+                0.262
+                + 0.322 * smooth(-0.51, 0.96, np.cos(a))
+                - 0.028 * bell(a, 0, 0.25)
+            )
+            inner = last(v * 0.651, -0.7)
+            m.grid(
+                side + " instep",
+                inner,
+                "smoke",
+                ankle,
+                uv=(u, 0.87 + 0.13 * v),
+                cap="se",
+            )
+            shell = last(mix(opening, 1, v), 0)
+            m.grid(side + " " + name, shell, color, ankle, cap="e")
+            for pigment, offset, r in [("onyx", 0, 1.8), ("antique", 0.012, 0.69)]:
+                edge = last(opening + offset, 0.6)[0]
+                m.sweep(
+                    side + " piping",
+                    np.column_stack([edge, np.full(len(edge), r)]),
+                    pigment,
+                    ankle,
+                    rows=36,
+                    normal=(0, 1, 0.23),
+                    n=6,
+                )
+        else:
+            m.grid(side + " " + name, last(v, 0), color, ankle, cap="se")
 
     shoe(
         "pump",
@@ -153,7 +188,8 @@ def leg(m, s, side):
             (1310, 101, 1, 1, 90),
         ],
         "onyx",
-        27,
+        32,
+        opening=True,
     )
     shoe(
         "strap",
@@ -169,17 +205,17 @@ def leg(m, s, side):
     shoe(
         "heel",
         [
-            (1220, -37, 17, 18, 0),
-            (1247, -40, 11, 13, 0),
-            (1282, -42, 6.7, 7.5, 0),
-            (1319, -43, 5.5, 6, 0),
+            (1220, -37, 18, 18, 0),
+            (1247, -40, 13, 14, 0),
+            (1282, -42, 8, 8.5, 0),
+            (1319, -41, 6.8, 6.8, 0),
         ],
         "onyx",
         8,
     )
     shoe(
         "ferrule",
-        [(1318, -43, 6.2, 6.7, 0), (1326, -43, 6.2, 6.7, 0), (1328, -43, 5.6, 6.1, 0)],
+        [(1318, -41, 7, 7, 0), (1326, -41, 8.3, 8.3, 0), (1328, -41, 8, 8, 0)],
         "gold",
         3,
     )
@@ -200,10 +236,10 @@ def leg(m, s, side):
 
 def hand(m, s, side):
     hand = side + "Hand"
-    forearm = side + "LowerArm"
+    forearm = side + "Radius"
 
     def palm(x, y, z):
-        return weights(abs(x), [(forearm, 440, 478), (hand, 0, 0)])
+        return weights(abs(x), [(forearm, 452, 479), (hand, 0, 0)])
 
     def glove(name, keys, pigment, n=12):
         path = [(s * x, y, z, r, d) for x, y, z, r, d in keys]
@@ -231,8 +267,25 @@ def hand(m, s, side):
     for k, x in enumerate([437, 458]):
         r = 19 - 1.6 * k
         glove("braid", [(x, 290, -1, r + 0.5, 20), (x + 3, 290, -1, r, 20)], "gold")
-    m.jewel(side + " wrist setting", (s * 452, 274, 6), (8, 4, 7), "champagne", palm)
-    m.jewel(side + " wrist stone", (s * 452, 271, 6), (5, 3, 4.7), "ruby", palm)
+    m.jewel(side + " wrist setting", (s * 452, 274, 6), (8, 4, 7), "champagne", forearm)
+    m.jewel(side + " wrist stone", (s * 452, 271, 6), (5, 3, 4.7), "ruby", forearm)
+    # Three darts run over the back of each glove. Stay on the palm side
+    # of the knuckle hinges so they do not stretch into the finger gaps.
+    for i in (-1, 0, 1):
+        m.sweep(
+            side + " dart",
+            [
+                (s * 465, 275.65, i * 4 - 0.7, 0.39),
+                (s * 475, 277.8 + i * i * 0.47, i * 6, 0.96),
+                (s * 489, 278.4 + i * i * 0.91, i * 8, 1.13),
+                (s * 502, 280.45 + i * i * 0.97, i * 9, 0.63),
+                (s * (508 - 2 * i * i), 281.4 + i * i * 1.26, i * 10, 0.25),
+            ],
+            "piping",
+            palm,
+            n=6,
+            rows=12,
+        )
 
     for finger, keys in FINGERS.items():
         names = finger_names(side, finger)
@@ -244,13 +297,15 @@ def hand(m, s, side):
         path = [
             (*p, r * size, r * 0.93 * size)
             for p, size in [
-                (start - 0.29 * d, 0.98),
-                (start, 1.06),
-                (start + d * 0.65, 0.91),
-                (middle, 0.93),
-                (distal, 0.805),
-                (distal * 0.38 + tip * 0.62, 0.74),
-                (tip, 0.38),
+                (start - 0.33 * d, 0.96),
+                (start, 1.074),
+                (start + d * 0.62, 0.888),
+                (middle, 0.96),
+                (middle * 0.44 + distal * 0.56, 0.78),
+                (distal, 0.828),
+                (distal * 0.38 + tip * 0.62, 0.721),
+                (distal * 0.11 + tip * 0.89, 0.54),
+                (tip, 0.21),
             ]
         ]
         path = np.array(path)
@@ -261,14 +316,14 @@ def hand(m, s, side):
             return weights(
                 abs(x),
                 [
-                    (hand, a - 6, a + 5),
-                    (names[0], b - 5, b + 4),
-                    (names[1], c - 4, c + 4),
+                    (hand, a - 8, a + 8),
+                    (names[0], b - 9, b + 7),
+                    (names[1], c - 6, c + 6),
                     (names[2], 0, 0),
                 ],
             )
 
-        m.sweep(side + finger, path, "patent", articulate, n=8, rows=11)
+        m.sweep(side + finger, path, "patent", articulate, n=10, rows=17)
 
 
 def limbs(m):

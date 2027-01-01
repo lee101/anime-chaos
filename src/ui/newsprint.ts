@@ -164,7 +164,7 @@ export async function frontPage(
     c.fillRect(0, 22, measure, 8)
     c.font = `bold 36px ${sans}`
     c.letterSpacing = '4px'
-    c.fillText('GIANT CHAOS', 0, 100)
+    c.fillText('ANIME CHAOS', 0, 100)
     c.textAlign = 'right'
     c.fillText(`${lights[scene.light].toUpperCase()} EDITION`, measure, 100)
     imprint(c, measure / 2, 87, 32)

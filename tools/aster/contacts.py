@@ -11,21 +11,65 @@ from .audit import Skin, motion
 
 
 class Surface:
-    def __init__(self, skin, parts):
+    def __init__(self, skin, parts, skip_socket=False):
         mask = np.isin(skin.parts_by_vertex, parts)
         faces = skin.triangles[mask[skin.triangles[:, 0]]]
-        self.ids, local = np.unique(faces, return_inverse=True)
-        if not len(self.ids):
+        if skip_socket:
+            # The proximal arm shares a welded loop with the torso.
+            faces = faces[np.abs(skin.rest[faces, 0]).min(axis=1) > 0.196]
+        if not len(faces):
             raise ValueError("No contacts mesh: " + repr(parts))
-        self.triangles = np.ascontiguousarray(local.reshape(-1, 3), dtype=np.int32)
-        self.names = skin.parts_by_vertex[faces[:, 0]]
+        # Spatial tiles are a conservative broad phase. The bind pose only
+        # chooses groups; bounds are recomputed from EVERY posed triangle.
+        centers = skin.rest[faces].mean(axis=1)
 
-    def collider(self, xyz):
+        def split(ids):
+            if len(ids) <= 48:
+                yield ids
+                return
+            p = centers[ids]
+            axis = np.ptp(p, axis=0).argmax()
+            mid = len(ids) // 2
+            order = ids[np.argpartition(p[:, axis], mid)]
+            yield from split(order[:mid])
+            yield from split(order[mid:])
+
+        groups = list(split(np.arange(len(faces))))
+        self.faces = faces[np.concatenate(groups)]
+        self.names = skin.parts_by_vertex[self.faces[:, 0]]
+        points = [np.unique(faces[i]) for i in groups]
+        self.ids = np.concatenate(points)
+        self.starts = np.cumsum([0] + [len(i) for i in points[:-1]])
+        self.sizes = np.array([len(i) for i in groups])
+
+    def bounds(self, xyz):
+        p = xyz[self.ids]
+        return np.minimum.reduceat(p, self.starts), np.maximum.reduceat(p, self.starts)
+
+    def collider(self, xyz, tiles):
+        mask = np.repeat(tiles, self.sizes)
+        faces = self.faces[mask]
+        ids, local = np.unique(faces, return_inverse=True)
         mesh = fcl.BVHModel()
-        mesh.beginModel(len(self.triangles), len(self.ids))
-        mesh.addSubModel(xyz[self.ids].astype("f8"), self.triangles)
+        mesh.beginModel(len(faces), len(ids))
+        mesh.addSubModel(
+            xyz[ids].astype("f8"),
+            np.ascontiguousarray(local.reshape(-1, 3), dtype=np.int32),
+        )
         mesh.endModel()
-        return fcl.CollisionObject(mesh)
+        return fcl.CollisionObject(mesh), self.names[mask]
+
+
+def overlap(a, b):
+    lo, hi = a
+    low, high = b
+    mask = (lo[:, None, 0] <= high[:, 0]) & (hi[:, None, 0] >= low[:, 0])
+    for axis in (1, 2):
+        if not mask.any():
+            return None
+        mask &= lo[:, None, axis] <= high[:, axis]
+        mask &= hi[:, None, axis] >= low[:, axis]
+    return (mask.any(axis=1), mask.any(axis=0)) if mask.any() else None
 
 
 def inspect(folder, step=8, checks=None, exact=None):
@@ -64,8 +108,16 @@ def inspect(folder, step=8, checks=None, exact=None):
             )
         ],
         "arms": ["left arm", "right arm"],
+        "distal": ["left arm", "right arm"],
+        "curls": [
+            name
+            for name in skin.parts
+            if name.endswith((" lock 3", " lock 4")) and not name.startswith("Pony")
+        ],
         "face": ["face", "left ear", "right ear"],
     }
+    for side in ["left", "right"]:
+        groups[side] = [name for name in groups["hands"] if name.startswith(side)]
     tests = [
         "skirt:trunks",
         "skirt:legs",
@@ -78,10 +130,17 @@ def inspect(folder, step=8, checks=None, exact=None):
         "ponytail:arms",
         "ponytail:hands",
         "ponytail:face",
+        "distal:torso",
+        "distal:skirt",
+        "distal:face",
+        "left:right",
+        "curls:torso",
+        "curls:arms",
+        "curls:hands",
     ]
     tests = checks or tests
     surfaces = {
-        k: Surface(skin, v)
+        k: Surface(skin, v, k == "distal")
         for k, v in groups.items()
         if any(k in t.split(":") for t in tests)
     }
@@ -92,30 +151,22 @@ def inspect(folder, step=8, checks=None, exact=None):
     ):
         for local, frame in enumerate(ids[start : start + points.shape[1]]):
             xyz = points[:, local]
-            obj = {}
-            bounds = {
-                name: (xyz[s.ids].min(axis=0), xyz[s.ids].max(axis=0))
-                for name, s in surfaces.items()
-            }
-
-            def collider(key, obj=obj, xyz=xyz):
-                if key not in obj:
-                    obj[key] = surfaces[key].collider(xyz)
-                return obj[key]
+            bounds = {k: s.bounds(xyz) for k, s in surfaces.items()}
 
             for pair in tests:
                 a, b = pair.split(":")
-                if (bounds[a][0] > bounds[b][1]).any() or (
-                    bounds[b][0] > bounds[a][1]
-                ).any():
+                live = overlap(bounds[a], bounds[b])
+                if live is None:
                     continue
+                mesh_a, names_a = surfaces[a].collider(xyz, live[0])
+                mesh_b, names_b = surfaces[b].collider(xyz, live[1])
                 res = fcl.CollisionResult()
-                if not fcl.collide(collider(a), collider(b), request, res):
+                if not fcl.collide(mesh_a, mesh_b, request, res):
                     continue
                 f = data["frames"][frame]
                 parts = set()
                 for c in res.contacts:
-                    parts.add(surfaces[a].names[c.b1] + ":" + surfaces[b].names[c.b2])
+                    parts.add(names_a[c.b1] + ":" + names_b[c.b2])
                 pos = np.array([c.pos for c in res.contacts])
                 hits[pair].append(
                     {
@@ -144,6 +195,7 @@ def inspect(folder, step=8, checks=None, exact=None):
     (folder / "contacts.json").write_text(
         json.dumps({"frames": ids, "intersections": hits}, indent=1) + "\n"
     )
+    return any(hits.values())
 
 
 if __name__ == "__main__":
@@ -157,5 +209,14 @@ if __name__ == "__main__":
     )
     parser.add_argument("--pairs", nargs="+")
     parser.add_argument("--samples", nargs="+", type=int)
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit nonzero on any detected intersection",
+    )
     args = parser.parse_args()
-    inspect(args.folder, args.every, args.pairs, args.samples)
+    if args.every < 0:
+        parser.error("--every cannot be negative")
+    hits = inspect(args.folder, args.every, args.pairs, args.samples)
+    if args.strict and hits:
+        raise SystemExit(1)

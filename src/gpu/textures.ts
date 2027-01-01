@@ -141,7 +141,7 @@ export async function texture2D(device: GPUDevice, url: string, srgb = false, bi
   let pack
   if (bitmap) {
     image = bitmap
-  } else if (srgb && url.startsWith('/models/') && url.endsWith('-color.webp') &&
+  } else if (srgb && url.startsWith('./models/') && url.endsWith('-color.webp') &&
       device.features.has('texture-compression-bc')) {
     // Compile while fetching opaque albedo. Keep the original registration
     // and regular path for dimensions BC cannot represent.
@@ -181,7 +181,7 @@ async function loadArray(device: GPUDevice, label: string, layers: string[],
       layers.map(async (name, layer) => {
         const fit: ImageBitmapOptions | undefined = layer < reducedFrom ? undefined :
           { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' }
-        upload(device, texture, await decode(`/maps/${name}.webp`, fit), layer)
+        upload(device, texture, await decode(`./maps/${name}.webp`, fit), layer)
       }),
     )
     for (const copy of copies) if (copy.status === 'rejected') throw copy.reason

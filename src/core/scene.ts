@@ -682,7 +682,9 @@ export interface HeroMotion {
   progress: number
   grip: boolean
   fallen: boolean
+  fallAge?: number
   showroom?: boolean
+  signature?: import('./world').Titan
 }
 
 export interface SkinPose {

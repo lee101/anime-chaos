@@ -749,6 +749,7 @@ export class Pilot implements DamageReceiver, RaySource {
   private fall?: Fall
   private lastSide = 1
   private celebration = -1
+  private calling = false
   private readonly call = { move: 'roar' as const, age: 0, duration: 1.65 }
 
   constructor(
@@ -1173,6 +1174,7 @@ export class Pilot implements DamageReceiver, RaySource {
     this.rig.brace(this.world, this.animal, this.arsenal, yawRate, oldSpeed)
     if (this.body.id === PLAYER_ID) {
       const speed = Math.hypot(v.x, v.z)
+      this.calling = stroke === this.call
       this.stride += STEP * speed * GAIT
       this.costume.advance(speed, oldSpeed, yawRate, this.stride, landing, stroke, !!grip, p.charge)
     }
@@ -1279,6 +1281,11 @@ export class Pilot implements DamageReceiver, RaySource {
       world.player.breath = 0
       this.fall ??= new Fall(world, animal.pose, this.lastSide)
       this.fall.step(world, animal.pose)
+      if (this.body.id === PLAYER_ID) {
+        const seconds = this.fall.elapsed
+        const impact = Math.abs(seconds - 1.13) < STEP ? 8 : 0
+        this.costume.advance(0,0,0,this.stride,impact)
+      }
     } else {
       animal.pose.saveChains()
       // A low reach compresses the real stance before leg IK. Leave any
@@ -1335,7 +1342,7 @@ export class Pilot implements DamageReceiver, RaySource {
     if (this.body.id === PLAYER_ID) {
       frame.skin = this.animal.pose.skin
       const { position, yaw, velocity } = this.world.player
-      const stroke = this.arsenal.active
+      const stroke = this.calling ? this.call : this.arsenal.active
       const speed = Math.hypot(velocity.x, velocity.z)
       const c = Math.cos(yaw)
       const s = Math.sin(yaw)
@@ -1349,6 +1356,7 @@ export class Pilot implements DamageReceiver, RaySource {
         ...position, yaw, stride: this.stride, speed,
         move: stroke?.move, progress: stroke ? stroke.age / stroke.duration : 0,
         grip: !!this.rig.grasp, fallen: this.world.run.phase === 'defeat',
+        fallAge: this.fall?.elapsed,
       }
       frame.damage = Math.max(frame.damage, this.hurt)
     } else frame.rival = this.animal.pose.skin

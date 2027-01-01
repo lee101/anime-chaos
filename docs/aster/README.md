@@ -4,7 +4,7 @@
 
 ![Eight viewpoints](angles.jpg)
 
-Aster is a new adult heroine, not a reskin of Mio. This is a modeling reference, **not** a VRM, game replacement or claim of production readiness. The camera is animated; the body isn't. Keep the playable rig until separate fingers, boots, hair, facial topology, skirt lining and deformation have been checked in motion.
+This page preserves the early static reconstruction study. Its camera is animated; the body isn't. The game now uses a separate [playable rig](../../public/aster.vrm), built in the [character workshop](../../tools/aster/). Compare [its pose extremes](heroine/extension.jpg) with these references. The optional [art client](../../tools/art/) can produce new design and reconstruction candidates.
 
 ## Sources
 

@@ -522,7 +522,7 @@ export class AudioEngine {
       while (!signal.aborted && index < clips.length) {
         const cue = clips[index++]
         try {
-          const response = await fetch(`/audio/${cue}.mp3`, { signal })
+          const response = await fetch(`./audio/${cue}.mp3`, { signal })
           if (!response.ok) throw new Error(`HTTP ${response.status}`)
           const buffer = await context.decodeAudioData(await response.arrayBuffer())
           if (signal.aborted) return

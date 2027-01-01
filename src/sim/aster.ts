@@ -1,12 +1,32 @@
 import { Quaternion, Vector3, type Bone, type SkinnedMesh } from 'three'
 import type { Beams, HeroMotion, SkinPose } from '../core/scene'
 import { clamp, lerp, smoothstep } from '../core/math'
-import { SECTORS, ROWS } from './costume'
+import { Drape } from './drape'
+import { SlidingJoint } from './correctives'
 import { beat, GAIT } from './choreography'
 
 const arms = ['left', 'right'] as const
 const fingers = ['Index', 'Middle', 'Ring', 'Little']
 type ActionBeat = ReturnType<typeof beat>
+
+function kneel(motion: HeroMotion) {
+  return motion.fallen ? smoothstep(0.06, 1.16, motion.fallAge ?? 2) : 0
+}
+
+// Travel around the shoulder socket rather than cutting a straight chord
+// through it. Bend and direction then ease independently through the arc.
+function arc(from: Vector3, to: Vector3, fraction: number) {
+  if (fraction <= 0) return from
+  if (fraction >= 1) return from.copy(to)
+  const a = from.length()
+  const b = to.length()
+  const angle = Math.acos(clamp(from.dot(to) / (a * b), -1, 1))
+  if (angle < 0.01) return from.lerp(to, fraction)
+  return from
+    .multiplyScalar(Math.sin((1 - fraction) * angle) / a)
+    .addScaledVector(to, Math.sin(fraction * angle) / b)
+    .setLength(lerp(a, b, fraction))
+}
 
 // Target and pole are in the parent's frame. Never scale the humanoid links:
 // muscle volume and clothing have independent, local corrective bones.
@@ -33,9 +53,27 @@ function solve(
   const along = (a * a + d * d - b * b) / (2 * d)
   const axis = target.normalize()
   pole.addScaledVector(axis, -pole.dot(axis)).normalize()
-  const elbow = pole
-    .multiplyScalar(Math.sqrt(Math.max(0, a * a - along * along)))
-    .addScaledVector(axis, along)
+  const radius = Math.sqrt(Math.max(0, a * a - along * along))
+  if (!leg && radius > 0.001) {
+    // The set of valid elbows is a circle. Slide on that circle towards
+    // the outside of the rib cage, without moving the wrist or changing
+    // either link length.
+    const sign = upper.name.startsWith('left') ? 1 : -1
+    const out = new Vector3(sign, 0, 0).addScaledVector(axis, -sign * axis.x)
+    const span = radius * out.length()
+    const minimum = 0.054 - 0.024 * smoothstep(0.1, 0.24, along * axis.z)
+    const distance = sign * (along * axis.x + radius * pole.x)
+    if (span > 0.001 && distance < minimum) {
+      out.normalize()
+      const current = Math.acos(clamp(pole.dot(out), -1, 1))
+      const limit = Math.acos(clamp((minimum - sign * along * axis.x) / span, -1, 0.98))
+      if (current > limit) {
+        pole.addScaledVector(out, -pole.dot(out)).setLength(Math.sin(limit))
+        pole.addScaledVector(out, Math.cos(limit))
+      }
+    }
+  }
+  const elbow = pole.multiplyScalar(radius).addScaledVector(axis, along)
   upper.quaternion.setFromUnitVectors(lower.position.clone().normalize(), elbow.clone().normalize())
   const forearm = axis
     .multiplyScalar(d)
@@ -45,25 +83,22 @@ function solve(
   lower.quaternion.setFromUnitVectors(end.position.clone().normalize(), forearm)
 }
 export const ASTER_HEIGHT_SCALE = 34
-const panels = Array.from({ length: 16 }, (_, i) => {
-  const phase = (SECTORS * i) / 16
-  const angle = (Math.PI * i) / 8
-  return {
-    name: 'Hem' + String(i).padStart(2, '0') + '_',
-    radial: new Vector3(Math.sin(angle), 0, Math.cos(angle)),
-    axis: new Vector3(-Math.cos(angle), 0, Math.sin(angle)),
-    phase,
-  }
-})
 
 // All animation is sampled from the captured simulation tick and its time. No
 // variable-rate integration, including when frames are replayed out of order.
 export class AsterRig {
   private joints = new Map<string, Bone>()
   private restHeight: number
+  private drape: Drape
+  private slides = new Map<string, SlidingJoint>()
   constructor(readonly mesh: SkinnedMesh) {
     for (const b of mesh.skeleton.bones) this.joints.set(b.name, b)
     this.restHeight = this.bone('hips').position.y
+    for (const side of arms) {
+      for (const name of ['Deltoid', 'Elbow'])
+        this.slides.set(side + name, new SlidingJoint(this.bone(side + name)))
+    }
+    this.drape = new Drape((name) => this.bone(name))
   }
 
   private bone(name: string) {
@@ -85,16 +120,21 @@ export class AsterRig {
   }
 
   private feet(motion: HeroMotion, a: ActionBeat, run: number, walk: number, power: number) {
-    const { move, stride, travel } = motion
+    const { move, stride, travel, signature } = motion
+    const down = kneel(motion)
     const { brace, drive, kick, follow, wind } = a
     const hips = this.bone('hips')
     const punch = move === 'left' ? 1 : move === 'right' || move === 'bite' ? -1 : 0
-    const combat = Math.max(power, brace)
-    const stagger = punch
-      ? punch * 0.13 * brace
-      : move === 'stomp'
-        ? drive * 0.145
-        : -0.117 * combat
+    const combat = Math.max(power, brace, signature === 'caldera' ? 0.65 : 0)
+    const stagger = signature
+      ? signature === 'caldera'
+        ? -0.122
+        : 0.092
+      : punch
+        ? punch * 0.13 * brace
+        : move === 'stomp'
+          ? drive * 0.145
+          : -0.117 * combat
     const spread = 0.103 + 0.052 * combat + 0.05 * (move === 'roar' || move === 'smash' ? brace : 0)
     const crouch =
       move === 'smash'
@@ -111,7 +151,11 @@ export class AsterRig {
     const stance = lerp(0.575, 0.506, run)
     const length = (2 * Math.PI) / (GAIT * ASTER_HEIGHT_SCALE)
     const liftSide = Math.cos(stride) * walk
-    const away = 0.019 * liftSide + 0.066 * kick - slip
+    const away =
+      0.019 * liftSide +
+      0.066 * kick -
+      slip +
+      (signature ? (signature === 'caldera' ? 0.028 : -0.045) : 0)
     hips.position.set(
       -away,
       this.restHeight -
@@ -122,6 +166,7 @@ export class AsterRig {
         0.018 * run * Math.cos(2 * stride),
       -0.016 * walk - 0.04 * crouch + 0.021 * drive,
     )
+    if (down) hips.position.lerp(new Vector3(0, 0.493, 0.061), down)
     const steps = arms.map((side) => {
       const s = side === 'left' ? 1 : -1
       const thigh = this.bone(side + 'UpperLeg')
@@ -134,17 +179,31 @@ export class AsterRig {
       const flight = Math.sin(Math.PI * swing) ** 2 * (move === 'stomp' ? 1 - brace : 1)
       const path = (0.5 * stance - time + smoothstep(0, 1, swing)) * walk * length
       const raised = s === 1 ? kick : 0
-      const roll =
+      const roll = lerp(
         walk * flight * (0.19 + 0.26 * run) * Math.sin(Math.PI * (1.5 * swing + 0.13)) +
-        raised * 0.16
+          raised * 0.16,
+        1.27,
+        down,
+      )
       const yaw = s * (0.078 + 0.14 * combat) + 0.13 * lateral * walk
-      const height = (157 * Math.cos(roll) + (roll > 0 ? 115 : -32) * Math.sin(roll)) / 720
-      const lift = lerp(flight * (0.068 + 0.112 * run) * walk, 0.308, raised)
+      const sin = Math.sin(roll)
+      const cos = Math.cos(roll)
+      // Support function of the heel tip and the four stations of the
+      // bevel under the toes. The last three take load when kneeling.
+      const height =
+        Math.max(
+          157 * cos - 32 * sin,
+          157 * cos + 115 * sin,
+          155.31 * cos + 116.2 * sin,
+          153.299 * cos + 117.464 * sin,
+          150.921 * cos + 118.856 * sin,
+        ) / 720
+      const lift = lerp(flight * (0.068 + 0.112 * run) * walk, 0.308, raised) * (1 - down)
       const lateralGap = spread - 0.016 * walk + 0.135 * Math.abs(lateral) * walk
       const target = new Vector3(
-        s * lateralGap + lateral * path + 0.041 * raised,
+        lerp(s * lateralGap + lateral * path + 0.041 * raised, s * 0.083, down),
         height + lift,
-        -0.024 + ahead * path * (1 - raised) + s * stagger + 0.132 * raised,
+        lerp(-0.024 + ahead * path * (1 - raised) + s * stagger + 0.132 * raised, -0.219, down),
       )
       const offset = thigh.position.clone().applyQuaternion(hips.quaternion)
       const dx = target.x - hips.position.x - offset.x
@@ -164,9 +223,11 @@ export class AsterRig {
       target.y -= shift
       const inverse = hips.quaternion.clone().invert()
       target.sub(hips.position).applyQuaternion(inverse).sub(thigh.position)
-      const pole = new Vector3(s * (0.14 + 0.26 * combat) + 0.13 * lateral, 0, 1).applyQuaternion(
-        inverse,
-      )
+      const pole = new Vector3(
+        lerp(s * (0.14 + 0.26 * combat) + 0.13 * lateral, s * 0.045, down),
+        0,
+        1,
+      ).applyQuaternion(inverse)
       solve(thigh, shin, ankle, target, pole, 0.001)
       const foot = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw)
       foot.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), roll))
@@ -189,7 +250,7 @@ export class AsterRig {
     charge: number,
     breath: number,
   ) {
-    const { move } = motion
+    const { move, signature } = motion
     const grip = motion.costume?.grasp ?? Number(motion.grip)
     const { drive, brace, kick, wind, whirling } = a
     const center = this.focus(motion)
@@ -229,19 +290,28 @@ export class AsterRig {
         -0.454 + 0.036 * walk + 0.09 * run + Math.max(0, pump) * (0.036 + 0.1 * run),
         0.044 + 0.024 * walk + 0.063 * run + (0.167 + 0.105 * run) * pump,
       )
-      const pole = new Vector3(0.29 * s, -0.48, -1)
+      const pole = new Vector3((0.31 + 0.44 * brace + 0.42 * grip + 0.29 * charge) * s, -0.48, -1)
       if (punch) {
-        target.lerp(local(s * (s === punch ? 0.256 : 0.168), 1.384 + 0.047 * s, 0.229), brace)
-        if (strike) {
+        const guard =
+          s === punch
+            ? new Vector3(s * 0.119, -0.091, 0.243)
+            : new Vector3(-s * 0.036, -0.018 + s * 0.034, 0.269)
+        arc(target, guard, brace)
+        if (s === punch) {
           const high = move === 'bite' ? 0.12 : 0
-          target.lerp(local(s * 0.047, 1.378 + high, 0.76), strike)
+          const aim = local(s * 0.047, 1.378 + high, 0.76)
+          arc(target, aim.setLength(0.569), a.before < 1 ? smoothstep(0.4, 1, a.before) : strike)
         }
         pole.y -= brace * 0.57
       }
       if (move === 'smash') {
-        target.lerp(local(s * 0.18, 1.946 + 0.062 * s, 0.153), wind)
-        target.lerp(local(s * 0.101, 0.63 + 0.043 * s, 0.63), drive)
-        target.x += s * 0.112 * Math.sin(Math.PI * drive)
+        const rise = smoothstep(0, 0.53, a.before)
+        const overhead = local(s * 0.207, 1.946 + 0.047 * s, 0.215)
+        const sweep = smoothstep(0.47, 1, a.before)
+        arc(overhead, local(s * 0.097, 0.63 + 0.037 * s, 0.63), sweep)
+        arc(target, overhead, Math.min(rise, brace))
+        target.x += s * 0.075 * Math.sin(Math.PI * sweep)
+        pole.x += s * 0.35 * wind
       }
       if (move === 'stomp') {
         target.lerp(
@@ -251,41 +321,81 @@ export class AsterRig {
         target.lerp(local(s * 0.371, 0.93 + s * 0.06, 0.16 + s * 0.09), drive)
       }
       if (move === 'tail') {
-        target.lerp(
-          s === 1 ? new Vector3(0.52, 0.036, 0.12) : local(-0.15, 1.42, 0.286),
+        arc(
+          target,
+          s === 1 ? new Vector3(0.52, 0.036, 0.12) : new Vector3(0.016, -0.036, 0.288),
           Math.max(whirling, brace),
         )
       }
       if (move === 'roar') {
-        target.lerp(local(s * 0.458, 1.41 + s * 0.297, 0.129), roar)
+        arc(target, local(s * 0.458, 1.41 + s * 0.297, 0.129), roar)
         pole.x += s * 0.25 * roar
       }
-      if (grip) target.lerp(local(s * 0.22, 1.28 + 0.04 * s, 0.43), grip)
+      if (grip) arc(target, local(s * 0.22, 1.28 + 0.04 * s, 0.43), grip)
       if (center && charge) {
         // Aim at the actual simulation origin, not the screen-space reticle.
-        target.lerp(
-          local(
-            s * 0.152 + clamp(center.x * 0.52, -0.1, 0.1),
-            clamp(center.y - 0.045, 0.96, 1.72),
-            Math.max(0.35, center.z - 0.12),
-          ),
-          smoothstep(0.04, 0.88, charge),
-        )
+        const aim = local(
+          s * 0.152 + clamp(center.x * 0.52, -0.1, 0.1),
+          clamp(center.y - 0.045, 0.96, 1.72),
+          Math.max(0.35, center.z - 0.12),
+        ).clampLength(0.37, 0.518)
+        aim.x = s * Math.max(0.081, s * aim.x)
+        arc(target, aim, smoothstep(0.03, 0.94, charge))
         pole.y -= charge * 0.65
       }
+      let close = Math.max(punch ? brace : 0, smash, kick * 0.72, grip, 0.31 * run)
+      let spread = Math.max(roar, charge, whirling)
+      let wrist = 0.12 - 1.18 * charge - 0.36 * strike - 0.57 * grip
+      let angle = -s * (0.062 + 0.105 * roar - 0.1 * strike)
+      if (motion.fallen) {
+        const down = kneel(motion)
+        arc(target, new Vector3(0.173 * s, -0.338, 0.317), down)
+        close = lerp(close, 0.36, down)
+      }
+      if (signature) {
+        if (signature === 'vesper') {
+          if (s === -1) {
+            target.set(-0.271, -0.076 + 0.026 * breath, 0.319)
+            pole.set(-0.48, -1, -0.33)
+            wrist = -2.29
+            angle = -0.27
+            spread = 0.52
+          } else {
+            target.set(0.123, -0.345 + 0.008 * breath, 0.101)
+            pole.set(1, -0.31, -0.41)
+            close = 0.08
+            wrist = -0.14
+            angle = -0.21
+          }
+        } else if (signature === 'caldera') {
+          target.set(s * 0.053, s === 1 ? 0.028 + 0.012 * breath : -0.118, 0.268 + s * 0.034)
+          pole.set(s * 0.85, -1.12, -0.55)
+          wrist = -0.74
+          close = 0.94
+        } else {
+          target.set(
+            s * 0.256,
+            s === 1 ? -0.21 + 0.018 * breath : 0.019 + 0.023 * breath,
+            s === 1 ? 0.129 : 0.303,
+          )
+          pole.set(s * 0.49, -1, -0.32)
+          spread = 0.96
+          angle = s === 1 ? -0.39 : -0.51
+          wrist = s === 1 ? 0.19 : -0.82
+        }
+      }
       solve(upper, lower, hand, target, pole, 0.012 - 0.01 * strike)
-      hand.rotation.set(
-        s * (0.27 + 0.34 * charge + 0.53 * strike),
-        0.05 * s,
-        -s * (0.062 + 0.105 * roar - 0.1 * strike),
-      )
-      this.hand(
-        side,
-        s,
-        Math.max(punch ? brace : 0, smash, kick * 0.72, grip, 0.31 * run),
-        Math.max(roar, charge, whirling),
-      )
+      this.bone(side + 'Pronation').rotation.x = 0.44 * wrist
+      this.bone(side + 'Radius').rotation.x = 0.85 * wrist
+      hand.rotation.set(wrist, 0.05 * s, angle)
+      this.hand(side, s, close, spread)
     }
+  }
+
+  palm(side: (typeof arms)[number]) {
+    return new Vector3(side === 'left' ? 0.062 : -0.062, 0, 0).applyMatrix4(
+      this.bone(side + 'Hand').matrixWorld,
+    )
   }
 
   // The focus can be well outside a human arm span, especially for Magma.
@@ -300,11 +410,7 @@ export class AsterRig {
     const radius = 1.2 + 2.25 * charge
     const strength = smoothstep(0.06, 0.68, charge)
     for (const side of arms) {
-      const hand = this.bone(side + 'Hand')
-      const from = new Vector3(side === 'left' ? 0.062 : -0.062, 0, 0).applyMatrix4(
-        hand.matrixWorld,
-      )
-      beams.add(from, center, 0.33 + 0.38 * charge, color, 1.55 * strength)
+      beams.add(this.palm(side), center, 0.33 + 0.38 * charge, color, 1.55 * strength)
     }
     const previous = new Vector3()
     const p = new Vector3()
@@ -322,15 +428,20 @@ export class AsterRig {
     const tension = 0.15 + closed * 0.85
     for (let i = 0; i < fingers.length; i++) {
       const name = side + fingers[i]
-      const curl = tension * (1 + 0.1 * i)
-      const spread = sign * (i - 1.35) * (0.04 + 0.085 * open - 0.035 * closed)
-      this.bone(name + 'Proximal').rotation.set(0, spread, -sign * curl * 0.98)
-      this.bone(name + 'Intermediate').rotation.z = -sign * curl * 1.17
-      this.bone(name + 'Distal').rotation.z = -sign * curl * 0.65
+      // Curl the smaller fingers first. Let the index lead a cast and relax
+      // the last two joints when open instead of forming a flat fan.
+      const fold = smoothstep(0, 0.997 - i * 0.055, closed)
+      const relaxed = [0.097, 0.17, 0.24, 0.29][i]
+      const curl = lerp(relaxed * (1 - open * 0.76), 0.99 - i * 0.036, fold)
+      const spread = sign * [-0.132, -0.027, 0.046, 0.145][i] * (0.38 + 0.67 * open) * (1 - fold)
+      const lift = open * [-0.19, -0.065, 0.025, 0.093][i]
+      this.bone(name + 'Proximal').rotation.set(0, spread, -sign * (0.95 * curl + lift))
+      this.bone(name + 'Intermediate').rotation.z = -sign * (1.32 * curl + 0.048 * open)
+      this.bone(name + 'Distal').rotation.z = -sign * (0.72 * curl + 0.104 * open)
     }
     this.bone(side + 'ThumbMetacarpal').rotation.set(
       0.27 * tension,
-      sign * 0.2 * tension,
+      sign * (0.2 * tension - 0.24 * open),
       -sign * 0.4 * tension,
     )
     this.bone(side + 'ThumbProximal').rotation.y = sign * 0.48 * tension
@@ -341,6 +452,8 @@ export class AsterRig {
     const shoulder = this.bone(side + 'UpperArm')
     const elbow = this.bone(side + 'LowerArm')
     const knee = this.bone(side + 'LowerLeg')
+    this.slides.get(side + 'Deltoid')!.pose(shoulder)
+    this.slides.get(side + 'Elbow')!.pose(elbow)
     this.bone(side + 'Deltoid')
       .quaternion.identity()
       .slerp(shoulder.quaternion, 0.45)
@@ -386,10 +499,27 @@ export class AsterRig {
     }
     const anchor = new Quaternion()
     const origin = point('head', anchor)
+    const down = new Vector3(0, -1, 0).applyQuaternion(anchor.clone().invert())
+    // Once the head bows past the shoulder, the bound locks ride over the
+    // collar rather than hanging straight through the raised upper arms.
+    const gravity = clamp(-Math.atan2(down.z, -down.y), -0.68, 0.42)
+    const bank = clamp(Math.atan2(down.x, -down.y), -0.35, 0.35)
     const root = this.bone('Pony0')
+    const elbow = contacts[2].start
+    // Distribute an approaching elbow over the full length of the ponytail,
+    // rather than flipping just the last link as the arm passes its tip.
+    const yieldToArm =
+      smoothstep(-0.028, -0.161, elbow.z) *
+      smoothstep(0.109, 0.22, elbow.x) *
+      smoothstep(1.04, 1.19, elbow.y) *
+      (1 - smoothstep(1.55, 1.75, elbow.y))
     origin.add(root.position.clone().applyQuaternion(anchor))
     root.rotation.set(
-      (cloth?.ponytail[0] ?? 0) + 0.016 * Math.sin(t * 1.8),
+      (cloth?.ponytail[0] ?? 0) +
+        0.016 * Math.sin(t * 1.8) +
+        0.033 +
+        0.142 * yieldToArm +
+        0.096 * gravity,
       0,
       (cloth?.ponytail[1] ?? 0) + 0.024 * Math.sin(t * 1.32),
     )
@@ -411,14 +541,15 @@ export class AsterRig {
         const j = i + 1
         const pitch = input?.[2 * j] ?? 0
         const roll = input?.[2 * j + 1] ?? 0
+        const suspend = [0.32, 0.31, 0.21, 0.16][i]
         link.rotation.set(
-          pitch + 0.02 * Math.sin(t * 1.8 - j * 0.4 + phase),
+          pitch + suspend * gravity + 0.025 * Math.sin(t * 1.8 - j * 0.4 + phase),
           0,
-          roll + 0.026 * Math.sin(t * 1.32 - j * 0.66 + phase),
+          roll + suspend * bank + 0.029 * Math.sin(t * 1.32 - j * 0.66 + phase),
         )
         segment.copy(rest).applyQuaternion(link.quaternion).applyQuaternion(parent)
         target.copy(pivot).add(segment)
-        const radius = i < 2 ? 0.056 : 0.068
+        const radius = i < 2 ? 0.056 : 0.061
         let changed = false
         for (const { start, delta, inv, radius: r } of contacts) {
           const h = clamp(closest.subVectors(target, start).dot(delta) * inv, 0, 1)
@@ -447,48 +578,14 @@ export class AsterRig {
     track('Fan', cloth?.fan, 0, -0.48)
   }
 
-  // The same hinge transforms drive the exported motion and the in-game skin.
-  // Resample the simulation's cloth rings, then enforce a clearance cone in the
-  // pelvis frame so that a raised thigh cannot overtake a trailing panel.
-  private skirt(cloth: HeroMotion['costume'], t: number) {
-    const left = this.bone('leftUpperLeg').rotation
-    const right = this.bone('rightUpperLeg').rotation
-    const sway = (cloth?.skirt ?? 0) + 0.022 * Math.sin(2.7 * t)
-    const displacement = cloth?.pleats
-    for (const { name, phase, radial, axis } of panels) {
-      const { x, z } = radial
-      const push = Math.max(
-        0,
-        (-left.x * z + left.z * x) * clamp(0.72 + x, 0, 1),
-        (-right.x * z + right.z * x) * clamp(0.72 - x, 0, 1),
-      )
-      const contact = Math.max(0, push - 0.2)
-      const sector = Math.floor(phase)
-      let previous = 0
-      for (let row = 0; row < ROWS; row++) {
-        const i = row * SECTORS
-        const extension = displacement
-          ? lerp(
-              displacement[i + sector],
-              displacement[i + ((sector + 1) % SECTORS)],
-              phase - sector,
-            )
-          : 0
-        const target = clamp(extension * 3.7 + contact * (0.5 + row * 0.14), -0.09, 0.85)
-        const joint = this.bone(name + row)
-        joint.quaternion.setFromAxisAngle(axis, target - previous)
-        joint.rotateY(-sway * 0.24)
-        previous = target
-      }
-    }
-  }
-
   pose(motion: HeroMotion, t: number, charge: number) {
-    const { stride, move, grip, speed, fallen, costume: cloth } = motion
+    const { stride, move, grip, speed, fallen, costume: cloth, signature } = motion
     const action = beat(move, motion.progress)
     const { wind, drive, brace, kick, follow, whirling } = action
-    const run = smoothstep(7, 21, speed)
-    const walk = smoothstep(0, 7, speed)
+    const down = kneel(motion)
+    const bow = fallen ? smoothstep(0.81, 2.2, motion.fallAge ?? 3) : 0
+    const run = smoothstep(7, 21, speed) * (1 - down)
+    const walk = smoothstep(0, 7, speed) * (1 - down)
     const breath = Math.sin(t * 2.08)
     const cycle = Math.sin(stride) * walk
     const step = Math.cos(stride) * walk
@@ -497,11 +594,16 @@ export class AsterRig {
     const roar = move === 'roar' ? brace : 0
     const power = Math.max(charge, 0.83 * (cloth?.grasp ?? Number(grip)))
     const hips = this.bone('hips')
-    const twist = fist * (0.41 * wind - 0.62 * drive) - 0.34 * whirling + 0.22 * kick - 0.18 * power
-    const roll = 0.038 * step + 0.094 * kick - 0.059 * fist * drive
+    const stance = signature ? { vesper: -0.14, caldera: 0.29, nacre: -0.25 }[signature] : 0
+    const twist =
+      fist * (0.41 * wind - 0.62 * drive) - 0.34 * whirling + 0.22 * kick - 0.18 * power + stance
+    const roll =
+      0.038 * step + 0.094 * kick - 0.059 * fist * drive + (signature ? 0.091 + 0.013 * breath : 0)
     hips.rotation.set(0, 0.074 * cycle + 0.28 * twist, roll, 'YXZ')
     this.feet(motion, action, run, walk, power)
     const lean =
+      0.12 * down +
+      0.44 * bow +
       0.048 * walk +
       0.112 * run +
       0.422 * slam -
@@ -520,20 +622,35 @@ export class AsterRig {
       -0.033 * cycle + 0.15 * twist,
       0.039 * whirling,
     )
-    this.bone('neck').rotation.set(-0.31 * lean, -0.32 * twist, -0.17 * roll)
+    this.bone('neck').rotation.set(
+      -0.31 * lean + 0.37 * bow,
+      -0.32 * twist,
+      -0.17 * roll + 0.13 * bow,
+    )
     this.bone('head').rotation.set(
-      0.035 - 0.025 * breath - 0.204 * roar - 0.16 * lean + 0.07 * slam,
-      0.08 * cycle - 0.57 * twist + 0.085 * Math.sin(t * 0.93) * (1 - brace),
-      0.024 * breath,
+      0.035 - 0.025 * breath - 0.204 * roar - 0.16 * lean + 0.07 * slam + (signature ? 0.067 : 0),
+      0.08 * cycle -
+        0.57 * twist +
+        0.085 * Math.sin(t * 0.93) * (1 - brace) +
+        (signature ? { vesper: -0.32, caldera: 0.27, nacre: -0.41 }[signature] : 0),
+      0.024 * breath + (signature ? 0.054 : 0),
     )
     this.arms(motion, action, cycle, run, walk, charge, breath)
     for (const side of arms) {
       const locks = side === 'left' ? cloth?.left : cloth?.right
+      const sign = side === 'left' ? 1 : -1
+      const guard = sign === fist ? drive : 0
+      const turn = Math.max(0, sign * (this.bone('head').rotation.y + this.bone('neck').rotation.y))
       for (let i = 0; i < 2; i++) {
         this.bone(side + 'Curl' + i).rotation.set(
-          -0.12 * (locks?.[i * 2] ?? 0) - 0.022 * breath,
+          -0.14 * (locks?.[i * 2] ?? 0) -
+            0.022 * breath -
+            (i ? 0.23 : 0.49) * turn -
+            0.075 * guard -
+            0.133 * bow -
+            (signature === 'caldera' ? 0.059 : 0),
           0,
-          0.26 * (locks?.[i * 2 + 1] ?? 0),
+          0.26 * (locks?.[i * 2 + 1] ?? 0) - sign * guard * (i ? 0.075 : 0.136),
         )
       }
       const response = side === 'left' ? cloth?.supportL : cloth?.supportR
@@ -542,20 +659,21 @@ export class AsterRig {
         response?.[1] ?? 0,
         response?.[2] ?? 0,
       )
+      this.bone(side === 'left' ? 'BustL1' : 'BustR1').rotation.x = response?.[3] ?? 0
       this.correctives(side, side === 'left' ? cloth?.flexL : cloth?.flexR)
     }
-    this.skirt(cloth, t)
+    this.drape.pose(cloth?.fabric, t)
     this.hair(cloth, t)
-    const blink = smoothstep(0.105, 0.012, Math.abs((t % 3.7) - 3.45))
+    const blink = Math.max(bow, smoothstep(0.105, 0.012, Math.abs((t % 3.7) - 3.45)))
     const alert = (1 - blink) * (fallen ? 0 : 1)
     const glance = (0.17 * Math.tanh(3 * Math.sin(t * 1.35)) - 0.24 * twist - 0.08 * cycle) * alert
     const level = (0.08 * Math.sin(t * 1.6) + 0.28 * roar - 0.22 * slam) * alert
     return [
       blink,
       Math.max(roar, charge * 0.74, follow * 0.53),
-      motion.showroom ? 0.33 * alert : 0,
-      Math.max(brace, charge) * alert,
-      Number(fallen) * (1 - blink),
+      motion.showroom ? (signature === 'caldera' ? 0.07 : 0.38) * alert : 0,
+      Math.max(brace, charge, signature === 'caldera' ? 0.49 : 0) * alert,
+      down * (1 - blink),
       Math.max(0, glance),
       Math.max(0, -glance),
       Math.max(0, level),

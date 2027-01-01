@@ -37,6 +37,9 @@ class Animation:
             len(samples), -1, 3
         )
         self.shift = samples[:, k + 3 * len(self.joints) :]
+        self.slides = [
+            self.joints[data["bones"].index(name)] for name in data.get("slides", [])
+        ]
         self.hips, self.to_local, _ = self.joints[data["bones"].index("hips")]
 
     def pose(self, index, spin=False):
@@ -53,8 +56,11 @@ class Animation:
                     inverse.to_matrix() @ Matrix.Diagonal((x, z, y)) @ basis.to_matrix()
                 )
                 b.scale = Vector(tuple(local[i][i] for i in range(3)))
-        x, z = self.shift[index] if self.shift.shape[1] else (0, 0)
+        x, z = self.shift[index, :2] if self.shift.shape[1] else (0, 0)
         self.hips.location = self.to_local @ Vector((x, -z, self.height[index]))
+        for i, (bone, inverse, _basis) in enumerate(self.slides):
+            dx, dy, dz = self.shift[index, 2 + 3 * i : 5 + 3 * i]
+            bone.location = inverse @ Vector((dx, -dz, dy))
         self.rig.rotation_euler.z = self.frames[index]["sweep"] if spin else 0
         for key, value in zip(self.keys, self.expressions[index], strict=True):
             key.value = value
@@ -78,6 +84,11 @@ def selections(report):
         ("stride", "hip-mm", -71),
         ("seam", "seam-mm", -25),
         ("snap", "slew-deg-tick", 37),
+        ("hip", "hip-deg", -92),
+        ("bend", "knee-deg", 86),
+        ("pinch", "compression", 126),
+        ("leftmost", "left-reach-mm", -47),
+        ("lift", "lift-mm", 51),
     ]:
         yield title, extremes[key]["sample"], angle
     for name, angle in [
@@ -92,6 +103,19 @@ def selections(report):
         yield name, contacts[name], angle
     for name in ["vesper", "nacre", "caldera"]:
         yield name, clips[name]["left-reach-mm"]["sample"], -28
+        title = "intro-" + name
+        if title in clips:
+            yield (
+                "title-" + name,
+                clips[title]["support-deg"]["sample"] + 22,
+                {"vesper": -18, "nacre": -30, "caldera": 28}[name],
+            )
+    if "defeat" in clips:
+        yield "bow", contacts["defeat"] + 77, 38
+        yield "kneel", contacts["defeat"], -88
+    yield "windup", contacts["smash"] - 21, 14
+    yield "guard", contacts["tail"], -71
+    yield "spin", clips["tail"]["hem-mm"]["sample"], 137
     yield "overshoot", report["afterImpact"]["hem-mm"]["sample"], 96
     yield "post", report["afterImpact"]["pony-mm"]["sample"], 163
     yield "grip", clips["carry"]["left-reach-mm"]["sample"], 32
@@ -116,6 +140,15 @@ def proofs(folder, only=None):
         scene.render.resolution_x = 810
         scene.render.resolution_y = 940
         scene.camera.data.ortho_scale = 2.06
+        if (
+            title in {"kneel", "bow", "bend"}
+            and animation.frames[index]["name"] == "defeat"
+        ):
+            scene.camera.location.z -= 0.28
+            scene.camera.data.ortho_scale = 1.61
+        if title.startswith("title-"):
+            scene.camera.location.z += 0.365
+            scene.camera.data.ortho_scale = 1.44
         if title in {"tail", "roar", "stretch", "elbow"}:
             scene.render.resolution_x = 1040
             scene.camera.data.ortho_scale = 2.46

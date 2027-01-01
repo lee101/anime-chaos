@@ -7,6 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import trimesh
+from PIL import Image
 from scipy.interpolate import PchipInterpolator
 from scipy.optimize import least_squares
 
@@ -14,11 +15,20 @@ H, W = 768, 512
 
 
 def reference(path):
-    rgb = cv2.imread(str(path))
+    with Image.open(path, formats=["PNG", "JPEG", "WEBP"]) as image:
+        if image.width * image.height > 16000000:
+            raise ValueError("Limit the design image to 16 megapixels")
+        rgba = image.convert("RGBA")
+        matte = Image.new("RGBA", image.size, "white")
+        rgb = np.asarray(Image.alpha_composite(matte, rgba).convert("RGB"))
     mask = np.min(rgb, axis=2) < 224
     _n, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype("uint8"))
+    if _n < 2:
+        raise ValueError("No figure detected; use a white or transparent background")
     main = labels == (1 + stats[1:, 4].argmax())
     y, x = np.where(main)
+    if np.ptp(y) < 16 or main.mean() > 0.9:
+        raise ValueError("Expected one full-body figure on a white or transparent background")
     scale = (H - 1) / np.ptp(y)
     mat = np.array(
         [

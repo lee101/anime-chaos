@@ -145,11 +145,16 @@ def avatar(m, ids, mesh_id, targets):
     human = {name: {"node": ids[name]} for name, (_, _, hum) in m.bones.items() if hum}
     meta = {
         "name": "Aster",
-        "version": "1.0",
-        "authors": ["Giant Chaos"],
+        "version": "1.1",
+        "authors": ["Anime Chaos"],
+        "references": ["https://github.com/lee101/anime-chaos"],
         "licenseUrl": "https://vrm.dev/licenses/1.0/",
         "avatarPermission": "everyone",
         "allowExcessivelyViolentUsage": True,
+        "commercialUsage": "corporation",
+        "creditNotation": "required",
+        "allowRedistribution": True,
+        "modification": "allowModificationRedistribution",
     }
     preset = {}
     for i, name in enumerate(targets):

@@ -669,7 +669,7 @@ export class Renderer {
   ): Promise<Renderer> {
     if (!navigator.gpu) {
       throw new Error(
-        'WebGPU is unavailable. Open Giant Chaos on localhost in Chrome with hardware acceleration enabled.',
+        'WebGPU is unavailable. Open Anime Chaos on localhost in Chrome with hardware acceleration enabled.',
       )
     }
     const context = canvas.getContext('webgpu')
@@ -717,7 +717,7 @@ export class Renderer {
       )
     const optional: GPUFeatureName[] = ['timestamp-query', 'indirect-first-instance', 'texture-compression-bc']
     const device = await adapter.requestDevice({
-      label: 'Giant Chaos',
+      label: 'Anime Chaos',
       requiredFeatures: optional.filter((feature) => adapter.features.has(feature)),
     })
     if (this.destroyed) {
@@ -827,7 +827,7 @@ export class Renderer {
     stats.particles = stats.droppedSpawns = 0
     clock.begin()
     const mirror = stage.update(frame, canvas, screen)
-    const encoder = device.createCommandEncoder({ label: 'Giant Chaos frame' })
+    const encoder = device.createCommandEncoder({ label: 'Anime Chaos frame' })
     geometry.prepare(frame, encoder)
     landscape.prepare(frame, encoder)
     frame.terrain?.uploaded()

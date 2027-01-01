@@ -59,3 +59,10 @@ if __name__ == "__main__":
         "left right bite smash tail stomp roar overshoot vesper nacre caldera grip",
     )
     sheet(args.folder, "travel", "idle walking sprint post flex snap", cols=3)
+    sheet(args.folder, "limits", "leftmost lift bend hip pinch windup guard spin")
+    sheet(
+        args.folder,
+        "stage",
+        "title-vesper title-caldera title-nacre kneel bow roar",
+        cols=3,
+    )
