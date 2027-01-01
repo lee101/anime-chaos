@@ -879,7 +879,13 @@ export class Renderer {
       }
     }
     transport.encode(encoder, screen)
-    particles.encode(frame, encoder, screen)
+    const beamCount = frame.beams.count
+    try {
+      skin.cast(frame)
+      particles.encode(frame, encoder, screen)
+    } finally {
+      frame.beams.count = beamCount
+    }
     post.encode(frame, encoder, screen)
     clock.resolve(encoder)
     device.queue.submit([encoder.finish()])

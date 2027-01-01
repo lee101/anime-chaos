@@ -1,10 +1,11 @@
 import type { District, Light, SceneOptions, Titan } from '../core/world'
+import { avatar } from '../core/heroine'
 export const titans: Record<Titan, { name: string; attack: string; short: string }> = {
   vesper: { name: 'Zairax', attack: 'Rift Beam', short: 'Beam' },
   caldera: { name: 'Volkrag', attack: 'Magma Breath', short: 'Breath' },
   nacre: { name: 'Orynth', attack: 'Gravity Well', short: 'Pull' },
 }
-export const heroine = 'Mio'
+export const heroine = avatar.name
 export function subjectName(subject: Titan, player: Titan): string {
   return subject === player ? heroine : titans[subject].name
 }

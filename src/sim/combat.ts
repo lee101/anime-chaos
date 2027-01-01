@@ -1,11 +1,21 @@
 import type { Rig } from '../core/rig'
 import type { V3 } from '../core/math'
 import type { DrawFrame, ParticleQueue } from '../core/scene'
-import type { Action, PlayerState, Titan, World } from '../core/world'
+import { Action, type PlayerState, type Titan, type World } from '../core/world'
 import type { Pose } from './pose'
 
 export type Move = 'left' | 'right' | 'bite' | 'smash' | 'tail' | 'stomp' | 'roar'
 export const ROAR = { contact: 24, radius: 60 } as const
+export const MOVES: Record<Move, { action: Action; duration: number; contact: number; cooldown: number }> =
+  {
+    left: { action: Action.Combo, duration: 0.65, contact: 21, cooldown: 39 },
+    right: { action: Action.Combo, duration: 0.65, contact: 21, cooldown: 39 },
+    bite: { action: Action.Combo, duration: 1, contact: 30, cooldown: 60 },
+    smash: { action: Action.Smash, duration: 1.42, contact: 45, cooldown: 180 },
+    tail: { action: Action.Tail, duration: 1.55, contact: 36, cooldown: 240 },
+    stomp: { action: Action.Stomp, duration: 1.45, contact: 51, cooldown: 300 },
+    roar: { action: Action.Roar, duration: 1.65, contact: ROAR.contact, cooldown: 480 },
+  }
 export interface Stroke {
   readonly move: Move
   readonly age: number // seconds from start, zero on first tick

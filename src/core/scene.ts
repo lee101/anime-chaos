@@ -670,13 +670,15 @@ export function renderView(c: CameraFrame, out?: M4): M4 {
 
 export interface HeroMotion {
   costume?: ReturnType<import('../sim/costume').Costume['sample']>
+  focus?: V3
+  travel?: { lateral: number; forward: number }
   x: number
   y: number
   z: number
   yaw: number
   stride: number
   speed: number
-  move?: string
+  move?: import('../sim/combat').Move
   progress: number
   grip: boolean
   fallen: boolean

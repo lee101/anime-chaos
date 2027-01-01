@@ -136,10 +136,12 @@ function upload(device: GPUDevice, texture: GPUTexture, source: ImageBitmap, lay
   }
 }
 
-export async function texture2D(device: GPUDevice, url: string, srgb = false): Promise<GPUTexture> {
+export async function texture2D(device: GPUDevice, url: string, srgb = false, bitmap?: ImageBitmap): Promise<GPUTexture> {
   let image: ImageBitmap
   let pack
-  if (srgb && url.startsWith('/models/') && url.endsWith('-color.webp') &&
+  if (bitmap) {
+    image = bitmap
+  } else if (srgb && url.startsWith('/models/') && url.endsWith('-color.webp') &&
       device.features.has('texture-compression-bc')) {
     // Compile while fetching opaque albedo. Keep the original registration
     // and regular path for dimensions BC cannot represent.

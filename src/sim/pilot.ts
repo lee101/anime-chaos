@@ -1,5 +1,6 @@
 import { damageWeight, raySphere, recordHit, segmentDistanceSq } from '../core/damage'
 import { Costume } from './costume'
+import { GAIT } from './choreography'
 import {
   add,
   angleDelta,
@@ -1172,10 +1173,8 @@ export class Pilot implements DamageReceiver, RaySource {
     this.rig.brace(this.world, this.animal, this.arsenal, yawRate, oldSpeed)
     if (this.body.id === PLAYER_ID) {
       const speed = Math.hypot(v.x, v.z)
-      this.stride += STEP * speed * 0.29
-      const spin = stroke?.move === 'tail' ? Math.sin(Math.PI * stroke.age / stroke.duration) : 0
-      const kick = stroke?.move === 'stomp' ? Math.sin(Math.PI * Math.min(1, 1.8 * stroke.age / stroke.duration)) : 0
-      this.costume.step(speed, oldSpeed, yawRate, this.stride, landing, spin, kick)
+      this.stride += STEP * speed * GAIT
+      this.costume.advance(speed, oldSpeed, yawRate, this.stride, landing, stroke, !!grip, p.charge)
     }
     this.animal.step(this.world, yawRate, oldSpeed, this.stopRate, stroke)
     this.animal.pose.settleFeet(this.animal.supports, stroke?.move === 'stomp')
@@ -1337,9 +1336,17 @@ export class Pilot implements DamageReceiver, RaySource {
       frame.skin = this.animal.pose.skin
       const { position, yaw, velocity } = this.world.player
       const stroke = this.arsenal.active
+      const speed = Math.hypot(velocity.x, velocity.z)
+      const c = Math.cos(yaw)
+      const s = Math.sin(yaw)
       frame.skin.hero = {
         costume: this.costume.sample(),
-        ...position, yaw, stride: this.stride, speed: Math.hypot(velocity.x, velocity.z),
+        focus: frame.skin.charge > 0 ? copy(this.world.player.mouth) : undefined,
+        travel: speed > .01 ? {
+          lateral: -(velocity.x*c + velocity.z*s)/speed,
+          forward: (velocity.x*s - velocity.z*c)/speed,
+        } : undefined,
+        ...position, yaw, stride: this.stride, speed,
         move: stroke?.move, progress: stroke ? stroke.age / stroke.duration : 0,
         grip: !!this.rig.grasp, fallen: this.world.run.phase === 'defeat',
       }

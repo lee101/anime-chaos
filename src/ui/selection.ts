@@ -1,4 +1,5 @@
 import { isDuel } from '../core/world'
+import { alternate, avatar } from '../core/heroine'
 import type { Career } from '../play/career'
 import {
   coasts,
@@ -95,10 +96,11 @@ export class SelectionScreen implements Navigator {
   ) {
     root.innerHTML = `<div class="courses">
       ${masthead}${sound}
-      <a class="avatar-link" href="/hero.vrm" download="Mio-Starbell.vrm">
+      <a class="avatar-link" href="${avatar.file}" download="${avatar.download}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>
-        <span>Download VRM<small>${heroine} Starbell by V5 Games</small></span>
+        <span>Download VRM<small>${avatar.credit}</small></span>
       </a>
+      <a class="avatar-switch" href="${alternate.url}">Play as ${alternate.name} ${chevron}</a>
       ${selector('Power')}
       <div class="dock">
         ${selector('City', cityMark)}${selector('Time', timeMarks.afternoon)}${selector('Mode', modeMark)}

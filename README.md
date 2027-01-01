@@ -1,8 +1,10 @@
 # Giant Chaos
 
-Play as Mio Starbell, a giant anime heroine in a destructible coastal city. This is a fork of [Kaiju Chaos by xikhar](https://github.com/xikhar/kaijuchaos). The original kaiju still appear as rivals.
+Play as **Aster**, a giant anime heroine in a destructible coastal city, or choose **Play as Mio** on the title screen. This is a fork of [Kaiju Chaos by xikhar](https://github.com/xikhar/kaijuchaos). The original kaiju still appear as rivals.
 
-![Mio in Shiosaka Bay](docs/selection.jpg)
+![Aster from eight angles](docs/aster/heroine/angles.jpg)
+
+**Aster** is an original adult character with a fitted red-and-gold costume, rigged ponytail and animated face. [Download Aster's VRM](public/aster.vrm) · [Portrait](docs/aster/heroine/detail.png) · [Motion extremes](docs/aster/heroine/extension.jpg) · [Rebuild and inspect](tools/aster/README.md). The title screen downloads the same VRM the game is using.
 
 **Mio Starbell by V5 Games**, from Netwrck's VRM collection. [Download the Starlight VRM](public/hero.vrm) or open [the Blender scene](tools/blender/Mio.blend). The VRM is also available from the game's selection screen. Its embedded VRM 1.0 usage terms and attribution apply.
 
@@ -10,7 +12,7 @@ Play as Mio Starbell, a giant anime heroine in a destructible coastal city. This
 
 Pick **Rift Beam**, **Shiosaka Bay** and **Sandbox**. Hold the right mouse button until the beam fires, then sweep across the lower floors of a building. Press **V** to watch the collapse in replay.
 
-Switch powers to use Magma Breath or pull debris toward Mio with Gravity Well. **Rampage** brings in the city's defenses. **Rival Battle** pits Mio against a kaiju. In **Field Report**, you photograph their fight from street level.
+Switch powers to use Magma Breath or pull debris toward you with Gravity Well. **Rampage** brings in the city's defenses. **Rival Battle** pits your heroine against a kaiju. In **Field Report**, you photograph their fight from street level.
 
 ![Firing Rift Beam in Sandbox](docs/beam.jpg)
 
@@ -52,6 +54,12 @@ npm run build
 Vite writes the game and its assets to `dist/`. Serve that directory at the site root. With the dev server running and Chrome installed, run `npx playwright test --workers=1` to check walking and channeling each power.
 
 ## Character pipeline
+
+### Aster
+
+The playable character is a new, rig-first mesh based on [the original concept](docs/aster/design.webp), not a skeleton applied to the earlier static reconstruction. The game samples foot placement, two-arm aiming, facial expression, muscle and joint correctives, cloth and hair from the simulation clock. The original damage, movement, grabs, attack contacts and power traces are preserved. Aster projects energy from her palms to the true trace origin; effective reach can extend beyond her visible hands. VRM viewers use the embedded SpringBone settings and their own animation system, not the game's extra solvers.
+
+### Mio Starbell
 
 Run `python3 tools/starbell.py` to regenerate the avatar from `tools/mio.vrm`. The generator projects Mio's facial features and nine expression targets onto a sculpted face, rebuilds the body, hair and outfit, and adds 16 VRM spring chains. See [Blender instructions](tools/blender/README.md) for rebuilding the editable scene, walk, sprint and facial animations.
 

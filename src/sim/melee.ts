@@ -3,7 +3,7 @@ import { Action, isDuel, MAX_ENERGY, STEP } from '../core/world'
 import type { World } from '../core/world'
 import type { Clinch } from './clinch'
 import type { Counter } from './counter'
-import { ROAR, type Arsenal, type Move, type Stroke } from './combat'
+import { MOVES, type Arsenal, type Move, type Stroke } from './combat'
 import type { Pose } from './pose'
 import { Rake } from './rake'
 import { Strikes, type Contact } from './strikes'
@@ -16,17 +16,6 @@ const GRAB_RECOVERY = 210
 
 // All comparisons are in whole simulation ticks, including a buffered press
 // exactly on the boundary. The pose receives continuous units (seconds).
-const MOVES: Record<Move, { action: Action; duration: number; contact: number; cooldown: number }> =
-  {
-    left: { action: Action.Combo, duration: 0.65, contact: 21, cooldown: 39 },
-    right: { action: Action.Combo, duration: 0.65, contact: 21, cooldown: 39 },
-    bite: { action: Action.Combo, duration: 1, contact: 30, cooldown: 60 },
-    smash: { action: Action.Smash, duration: 1.42, contact: 45, cooldown: 180 },
-    tail: { action: Action.Tail, duration: 1.55, contact: 36, cooldown: 240 },
-    stomp: { action: Action.Stomp, duration: 1.45, contact: 51, cooldown: 300 },
-    roar: { action: Action.Roar, duration: 1.65, contact: ROAR.contact, cooldown: 480 },
-  }
-
 const SPECIAL_MOVE = {
   [Action.Roar]: 'roar',
   [Action.Stomp]: 'stomp',

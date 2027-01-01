@@ -455,6 +455,29 @@
 #selection .avatar-link:is(:hover, :focus-visible) {
   color: var(--glint);
 }
+#selection .avatar-switch {
+  position: absolute;
+  top: calc(var(--top) + max(40px, 52 * var(--u)) + max(44px, 3em));
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  min-height: 38px;
+  color: var(--foam);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  pointer-events: auto;
+}
+#selection .avatar-switch svg {
+  width: .56em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+#selection .avatar-switch:is(:hover, :focus-visible) {
+  color: var(--glint);
+}
 #selection .career-link,
 #selection .sound-toggle {
   position: absolute;
