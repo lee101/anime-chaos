@@ -1,6 +1,7 @@
 """Reproject costume embroidery and portrait onto the reconstructed UV atlas."""
 
 import argparse
+import itertools
 from pathlib import Path
 
 import cv2
@@ -103,30 +104,85 @@ def finish(mesh, art):
     )
 
 
+def skirt_point(a, t, offset=0):
+    # Pressed panels with a narrow recessed return between adjacent faces.
+    fold = np.interp(
+        np.abs((a * 5 / np.pi + 0.5) % 1 - 0.5),
+        [0, 0.25, 0.333, 0.375, 0.417, 0.5],
+        [0.6, 0.53, 0.42, 0.21, -0.92, -1],
+    )
+    notch = np.maximum(0, 1 - np.abs(np.sin(a)) * 1.5) * np.maximum(0, np.cos(a))
+    y = 397 + 51 * notch * (1 - t) + 110 * t + 3 * t * fold
+    radius = (1 + 10 * t) * fold + offset
+    rx = 65 + 62 * t + radius
+    rz = 60 + 48 * t + radius
+    return (
+        np.stack([rx * np.sin(a), 1017 - y, 32 - 12 * t + rz * np.cos(a)], axis=-1)
+        / 524
+    )
+
+
+def hip_trim():
+    parts = []
+    for quadrant in range(4):
+        u = np.linspace(0, 1, 55)
+        a = quadrant * np.pi / 2 + 0.29 + u * (np.pi / 2 - 0.58)
+        for drop in (0.17, 0.31):
+            t = 0.085 + drop * 4 * u * (1 - u)
+            path = skirt_point(a, t, 2)
+            for i, (start, end) in enumerate(itertools.pairwise(path)):
+                parts.append(
+                    trimesh.creation.cylinder(
+                        radius=(0.85 if i % 2 else 1.1) / 524,
+                        segment=[start, end],
+                        sections=6,
+                    )
+                )
+        for angle in (a[0], a[-1]):
+            stud = trimesh.creation.icosphere(subdivisions=1, radius=3.6 / 524)
+            stud.apply_translation(skirt_point(angle, 0.085, 2))
+            parts.append(stud)
+    trim = trimesh.util.concatenate(parts)
+    trim.visual = trimesh.visual.TextureVisuals(
+        material=trimesh.visual.material.PBRMaterial(
+            name="Braid",
+            baseColorFactor=[246, 137, 32, 255],
+            metallicFactor=0.88,
+            roughnessFactor=0.25,
+        )
+    )
+    return trim
+
+
 def pleats():
     # Independent panel rings so the skirt can be reweighted apart from the thighs.
     n, rows = 240, 32
     t, a = np.mgrid[0 : rows + 1, 0 : n + 1].astype(float)
     t /= rows
     a *= 2 * np.pi / n
-    front = np.cos(a)
-    fold = np.cos(10 * a) - 0.28 * np.cos(20 * a)
-    notch = np.maximum(0, 1 - np.abs(np.sin(a)) * 1.5) * np.maximum(0, front)
-    y = 397 + 51 * notch * (1 - t) + 110 * t + 3 * t * fold
-    rx = 65 + 62 * t + (2 + 4 * t) * fold
-    rz = 60 + 48 * t + (2 + 4 * t) * fold
-    xyz = np.stack([rx * np.sin(a), 1017 - y, 32 - 12 * t + rz * front], axis=2) / 524
+    xyz = skirt_point(a, t)
     q = np.arange(a.size).reshape(a.shape)[:-1, :-1].flatten()
     faces = np.vstack(
         [np.stack([q, q + n + 1, q + 1], 1), np.stack([q + 1, q + n + 1, q + n + 2], 1)]
     )
     v, u = np.mgrid[0:512, 0:1280]
     phase = (u % 128) / 128
-    light = 0.73 + 0.21 * np.cos(phase * 2 * np.pi) + 0.07 * np.sin(phase * 4 * np.pi)
+    light = np.interp(
+        abs(phase - 0.5), [0, 0.08, 0.12, 0.16, 0.5], [0.33, 0.41, 0.94, 0.8, 1]
+    )
     fabric = (light * (0.78 + 0.22 * v / 512))[:, :, None] * [230, 22, 53]
     piping = (abs(v - 475) < 5) | (abs(v - 486) < 2) | (abs(v - 12) < 4)
     diamond = abs((u + 64) % 128 - 64) / 15 + abs(v - 446) / 24
-    fabric[piping | ((diamond < 1) & (diamond > 0.66))] = [255, 199, 108]
+    x = abs((u + 64) % 128 - 64)
+    scroll = np.abs(v - 451 + 13 * np.sin((x - 10) * np.pi / 28)) < 2.5
+    leaf = ((x - 26) / 10) ** 2 + ((v - 421 + 0.8 * (x - 26)) / 6) ** 2
+    fabric[
+        piping
+        | ((diamond < 1) & (diamond > 0.66))
+        | (scroll & (x > 12) & (x < 47))
+        | (leaf < 1)
+    ] = [255, 199, 108]
+    fabric[(v > 13) & (v < 34)] *= 0.35
     fabric[(v < 8) | (v > 503)] = [71, 10, 32]
     uv = np.stack([a / (2 * np.pi), 1 - t], axis=2).reshape(-1, 2)
     mat = trimesh.visual.material.PBRMaterial(
@@ -165,5 +221,11 @@ if __name__ == "__main__":
     finish(model, np.array(Image.open(design).convert("RGB")))
     limbs = tailor(model)
     trimesh.Scene(
-        {"Aster": model, "Crimson pleats": pleats(), **diadem(), **limbs}
+        {
+            "Aster": model,
+            "Crimson pleats": pleats(),
+            "Hip chains": hip_trim(),
+            **diadem(),
+            **limbs,
+        }
     ).export(str(args.output))

@@ -30,9 +30,11 @@ blender -b --factory-startup -t 6 --python-exit-code 1 -P tools/blender/turntabl
 ffmpeg -framerate 24 -i report/aster/film/%04d.png -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart report/aster/orbit.mp4
 ```
 
-For fast review replace `film 96 5` with `preview 8 1`. Persistent Cycles data, emission-based shading, zero indirect bounces, lossless PNG at low compression. Local render loop (excluding setup and encoding): 23.50 s for 96 frames at 720×1080 with the new reflective strip lighting. No endpoint changes.
+For fast review replace `film 96 5` with `preview 8 1`. Persistent Cycles data, emission-based shading, zero indirect bounces, lossless PNG at low compression. Local render loop (excluding setup and encoding): 15.54 s for 96 frames at 720×1080 with the new reflective strip lighting. No endpoint changes.
 
 ## Acceptance criteria
+
+Render each candidate to a fresh `aireport/<pass>` directory instead of `report/aster/film`, then run `python tools/aster_review.py aireport/<pass> --judge` **before** replacing any assets. This checks bind-pose limb volumes, verifies the frame sequence, computes silhouette metrics, and asks AG Helium Medium to compare eight angles against the current best and original design. Omit `--judge` for local-only checks. Keep review artifacts gitignored. A positive comparison does not imply animation readiness.
 
 At 768 px subject height: optimize smooth horizontal scale and translation at 17 knots with robust regularized least squares. Accept only simultaneous improvements in foreground intersection-over-union and symmetric mean boundary distance. Then inspect the actual textured renders. The front-only metric missed forearm distortion and skirt penetration; this prompted revisions to the waist mask and separate 10-fold skirt.
 
@@ -46,7 +48,8 @@ At 768 px subject height: optimize smooth horizontal scale and translation at 17
 | First visual review, fused limbs | .821 | 4.59 |
 | Separate limbs, wider stance | .699 | 6.52 |
 | Separate limbs, tapered stance | .782 | 5.31 |
+| Pressed pleats and chains | .782 | 5.33 |
 
 The new silhouette deliberately departs from the crossed ankles in the primary drawing. The fitted legs, fingers, boots and cuffs are separate overlapping volumes, not continuous skin. The old reconstructed body ends inside the cuffs and skirt. Do not bind it automatically: rebuild joint loops and verify flexion and garment coverage first. The reflective strip in the Blender scene is a look-development shader, not a baked highlight or a runtime effect.
 
-For a replacement Blender sculpt export a static upright +Y-up, +Z-facing GLB in the same A pose and run `aster_check.py` with it as the second argument. Orbit loss = 1 − mean IoU against the raw reconstruction (12 projections, yaw every 45°, diagonals at ±9° elevation). Here loss is .217; side view IoU .679. Opposite orthographic silhouettes are redundant. This is a drift check, not independent ground truth or an aesthetic score. A literal copy scores zero loss even with missing eyes. Reject candidates with poor profile, seams, clipping or failed articulation regardless of score.
+For a replacement Blender sculpt export a static upright +Y-up, +Z-facing GLB in the same A pose and run `aster_check.py` with it as the second argument. Orbit loss = 1 − mean IoU against the raw reconstruction (12 projections, yaw every 45°, diagonals at ±9° elevation). Here loss is .226; side view IoU .663. Opposite orthographic silhouettes are redundant. This is a drift check, not independent ground truth or an aesthetic score. A literal copy scores zero loss even with missing eyes. Reject candidates with poor profile, seams, clipping or failed articulation regardless of score.
