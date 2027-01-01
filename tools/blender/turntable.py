@@ -15,7 +15,46 @@ sys.path.insert(
     0, str(Path(os.getenv("PRODKIT", root / "manifoldgen-site/workers/prodkit")))
 )
 from lib import core, geo
+from lib.mats import NB
 from recipes import toon_shader
+
+
+def studio_glint(material):
+    # ProdKit's Cycles toon path omits specular. Use a moving reflection of
+    # a narrow strip light instead of baking a white stripe into the atlas.
+    name = material.name.split(".")[0]
+    if name not in {
+        "Stocking",
+        "Ankle boot",
+        "Glove",
+        "Cuff",
+        "Ankle strap",
+        "Buckle",
+        "Braid",
+        "Heel",
+    }:
+        return
+    gold = name in {"Braid", "Buckle"}
+    satin = name == "Stocking"
+    power, strength = (30, 0.21) if satin else (40, 0.6) if gold else (48, 0.25)
+    b = NB(material.node_tree, clear=False)
+    emission = next(n for n in b.N if n.type == "EMISSION")
+    base = emission.inputs[0].links[0].from_socket
+    surface = b("ShaderNodeNewGeometry")
+    reflected = b.vmath(
+        "REFLECT",
+        b.vmath("MULTIPLY", surface.outputs["Incoming"], (-1, -1, -1)),
+        surface.outputs["Normal"],
+    )
+    strip = b.vmath("NORMALIZE", b.vmath("MULTIPLY", reflected, (1, 1, 0.45)))
+    key = b.vmath("DOT_PRODUCT", strip, Vector((-0.65, -1, 0.03)).normalized()).outputs[
+        "Value"
+    ]
+    shine = b.math("POWER", b.math("MAXIMUM", key, 0), power)
+    strength = b.math("MULTIPLY", shine, strength)
+    color = b.mix(strength, base, (1, 0.85, 0.56) if gold else (0.9, 0.88, 1), "ADD")
+    b.set(emission.inputs[0], color)
+
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 model, out = map(Path, args[:2])
@@ -32,6 +71,7 @@ for material in {m for o in objects for m in o.data.materials if m}:
     toon_shader.toonify(
         material, style, 4, Vector((-3, -5, 7)).normalized(), False, None, False
     )
+    studio_glint(material)
 for obj in objects:
     for face in obj.data.polygons:
         face.use_smooth = True

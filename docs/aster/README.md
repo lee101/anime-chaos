@@ -30,7 +30,7 @@ blender -b --factory-startup -t 6 --python-exit-code 1 -P tools/blender/turntabl
 ffmpeg -framerate 24 -i report/aster/film/%04d.png -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart report/aster/orbit.mp4
 ```
 
-For fast review replace `film 96 5` with `preview 8 1`. Persistent Cycles data, emission-based shading, zero indirect bounces, lossless PNG at low compression. Local render loop (excluding setup and encoding): 0.73 s for eight preview frames, 17.17 s for 96 final frames at 720×1080. No endpoint changes.
+For fast review replace `film 96 5` with `preview 8 1`. Persistent Cycles data, emission-based shading, zero indirect bounces, lossless PNG at low compression. Local render loop (excluding setup and encoding): 23.50 s for 96 frames at 720×1080 with the new reflective strip lighting. No endpoint changes.
 
 ## Acceptance criteria
 
@@ -43,6 +43,10 @@ At 768 px subject height: optimize smooth horizontal scale and translation at 17
 | ±6% / 6 px | .808 | 4.90 |
 | ±9% / 9 px | .813 | 4.73 |
 | First skirt | .823 | 4.62 |
-| After visual review | .821 | 4.59 |
+| First visual review, fused limbs | .821 | 4.59 |
+| Separate limbs, wider stance | .699 | 6.52 |
+| Separate limbs, tapered stance | .782 | 5.31 |
 
-For a replacement Blender sculpt export a static upright +Y-up, +Z-facing GLB in the same A pose and run `aster_check.py` with it as the second argument. Orbit loss = 1 − mean IoU against the raw reconstruction (12 projections, yaw every 45°, diagonals at ±9° elevation). Here loss is .171; side view IoU .758. Opposite orthographic silhouettes are redundant. This is a drift check, not independent ground truth or an aesthetic score. A literal copy scores zero loss even with missing eyes. Reject candidates with poor profile, seams, clipping or failed articulation regardless of score.
+The new silhouette deliberately departs from the crossed ankles in the primary drawing. The fitted legs, fingers, boots and cuffs are separate overlapping volumes, not continuous skin. The old reconstructed body ends inside the cuffs and skirt. Do not bind it automatically: rebuild joint loops and verify flexion and garment coverage first. The reflective strip in the Blender scene is a look-development shader, not a baked highlight or a runtime effect.
+
+For a replacement Blender sculpt export a static upright +Y-up, +Z-facing GLB in the same A pose and run `aster_check.py` with it as the second argument. Orbit loss = 1 − mean IoU against the raw reconstruction (12 projections, yaw every 45°, diagonals at ±9° elevation). Here loss is .217; side view IoU .679. Opposite orthographic silhouettes are redundant. This is a drift check, not independent ground truth or an aesthetic score. A literal copy scores zero loss even with missing eyes. Reject candidates with poor profile, seams, clipping or failed articulation regardless of score.

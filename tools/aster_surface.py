@@ -6,6 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import trimesh
+from aster_limbs import tailor
 from PIL import Image
 
 
@@ -162,6 +163,7 @@ if __name__ == "__main__":
     model = trimesh.load_scene(args.source, process=False).to_mesh()
     design = Path(__file__).resolve().parents[1] / "docs/aster/design.webp"
     finish(model, np.array(Image.open(design).convert("RGB")))
-    trimesh.Scene({"Aster": model, "Crimson pleats": pleats(), **diadem()}).export(
-        str(args.output)
-    )
+    limbs = tailor(model)
+    trimesh.Scene(
+        {"Aster": model, "Crimson pleats": pleats(), **diadem(), **limbs}
+    ).export(str(args.output))
