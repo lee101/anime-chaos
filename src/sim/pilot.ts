@@ -1,4 +1,5 @@
 import { damageWeight, raySphere, recordHit, segmentDistanceSq } from '../core/damage'
+import { Costume } from './costume'
 import {
   add,
   angleDelta,
@@ -702,6 +703,7 @@ export class Pilot implements DamageReceiver, RaySource {
   private readonly animal: Animal
   private readonly weapon: Weapon
   private stride = 0
+  private costume = new Costume()
   private muzzleYaw = 0
   private intercepted = false
   private readonly respiration = new Respiration()
@@ -1168,7 +1170,12 @@ export class Pilot implements DamageReceiver, RaySource {
     const flight = this.animal.pose.flight
     if (flight) flight.tailFree = stroke?.move !== 'tail'
     this.rig.brace(this.world, this.animal, this.arsenal, yawRate, oldSpeed)
-    this.stride += STEP * Math.hypot(v.x, v.z) * 0.29
+    if (this.body.id === PLAYER_ID) {
+      const speed = Math.hypot(v.x, v.z)
+      this.stride += STEP * speed * 0.29
+      const spin = stroke?.move === 'tail' ? Math.sin(Math.PI * stroke.age / stroke.duration) : 0
+      this.costume.step(speed, oldSpeed, yawRate, this.stride, landing, spin)
+    }
     this.animal.step(this.world, yawRate, oldSpeed, this.stopRate, stroke)
     this.animal.pose.settleFeet(this.animal.supports, stroke?.move === 'stomp')
     if (landing > 0 && !p.launched && this.poise) {
@@ -1330,6 +1337,7 @@ export class Pilot implements DamageReceiver, RaySource {
       const { position, yaw, velocity } = this.world.player
       const stroke = this.arsenal.active
       frame.skin.hero = {
+        costume: this.costume.sample(),
         ...position, yaw, stride: this.stride, speed: Math.hypot(velocity.x, velocity.z),
         move: stroke?.move, progress: stroke ? stroke.age / stroke.duration : 0,
         grip: !!this.rig.grasp, fallen: this.world.run.phase === 'defeat',

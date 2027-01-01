@@ -31,6 +31,11 @@ def animate(rig, bones, name, duration, speed):
         pose("spine", pitch=3 * speed, yaw=5 * stride)
         pose("chest", pitch=2 * speed, yaw=4 * stride)
         pose("head", pitch=-4 * speed + sin(2 * phase), roll=-2 * sway, yaw=-4 * stride)
+        pose("Journal0", pitch=(5 + 3 * sin(2 * phase - 0.8)) * speed, roll=4 * sway)
+        pose("Ribbon0", pitch=3 * sin(2 * phase - 0.5), roll=3 * stride)
+        for tail in ["TailL", "TailR"]:
+            for i in range(3):
+                pose(tail + str(i), pitch=6 * speed if not i else 0, roll=4 * speed * sin(phase - 0.5 * i))
         for side, sign in (("left", 1), ("right", -1)):
             swing = sign * stride
             lift = max(0, -sign * sway)
@@ -43,12 +48,8 @@ def animate(rig, bones, name, duration, speed):
             pose(side + "LowerArm", pitch=-speed * (13 - 7 * swing))
         hips.location = Vector((0, 0, 0))
         bpy.context.view_layer.update()
-        offset = max(
-            foot.bone.head_local.z - foot.head.z for foot in (bones["leftFoot"], bones["rightFoot"])
-        )
-        hips.location = hips.bone.matrix_local.to_quaternion().inverted() @ Vector(
-            (0.025 * sway, 0, offset)
-        )
+        offset = max(foot.bone.head_local.z - foot.head.z for foot in (bones["leftFoot"], bones["rightFoot"]))
+        hips.location = hips.bone.matrix_local.to_quaternion().inverted() @ Vector((0.025 * sway, 0, offset))
         hips.keyframe_insert("location", frame=frame, group="hips")
     for curve in action.fcurves:
         curve.modifiers.new("CYCLES")
@@ -118,6 +119,9 @@ def build(args):
     vrm = rig.data.vrm_addon_extension.vrm1
     mapping = vrm.humanoid.human_bones.human_bone_name_to_human_bone()
     bones = {k.value: rig.pose.bones[b.node.bone_name] for k, b in mapping.items() if b.node.bone_name}
+    bones.update(
+        {bone.name: bone for bone in rig.pose.bones if bone.name.startswith(("Tail", "Journal", "Ribbon"))}
+    )
     rig.show_in_front = False
     rig.data.display_type = "STICK"
     animate(rig, bones, "Mio | Sprint", 16, 1.55)
@@ -142,7 +146,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--addon", type=Path, help="Parent folder of VRM_Addon_for_Blender")
     parser.add_argument("--preview", type=Path)
-    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else None)
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else None)
     try:
         build(args)
     finally:

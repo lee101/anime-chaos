@@ -53,6 +53,13 @@ Vite writes the game and its assets to `dist/`. Serve that directory at the site
 
 ## Character pipeline
 
-Run `python3 tools/starbell.py` to regenerate the game avatar from `tools/mio.vrm`. This adds a pleated skirt, star ornaments, trim and boots. See [Blender instructions](tools/blender/README.md) for rebuilding the editable scene and its walk, sprint and facial animations.
+Run `python3 tools/starbell.py` to regenerate the Celestial outfit from `tools/mio.vrm`. The generator retains Mio's face and nine expressions, rebuilds the body, hair and outfit, and adds four VRM spring chains. See [Blender instructions](tools/blender/README.md) for rebuilding the editable scene, walk, sprint and facial animations.
+
+| Front | Three-quarter | Back | Profile |
+|---|---|---|---|
+| ![Front](docs/mio/0.png) | ![Walking](docs/mio/-45.png) | ![Back](docs/mio/180.png) | ![Profile](docs/mio/90.png) |
+| ![Blink](docs/mio/22.png) | ![Portrait](docs/mio/-16.png) | ![Rear](docs/mio/135.png) | ![Book](docs/mio/-100.png) |
+
+The game uses a fixed-step damped spring model for the twin tails, ribbon, journal and skirt. It saves the angles with each replay pose. The three skirt layers share a twist and lift field; this does not solve cloth collisions. [Symplect3D v0.4.0](https://github.com/tuzuminami/symplect3d/releases/tag/v0.4.0) was a reference, not a runtime dependency.
 
 The game loads the same VRM via GLTFLoader. Its WebGPU renderer targets Mio's specific single vertex-colored mesh, joint layout and morph names, not arbitrary VRMs. It animates her at runtime using the simulated stride, attack and power state. The original simulation still determines collisions, grab reach, sweep radius and power origins, so these can extend beyond the displayed character.

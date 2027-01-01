@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.blend1
 test-results/
+
+__pycache__/

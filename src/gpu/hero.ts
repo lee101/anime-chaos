@@ -39,15 +39,13 @@ struct Surface {
   var bind = p + blink*f.x + aa*f.y + happy*f.z + angry*f.w + sad*actor.state.x;
   let sway = actor.state.z;
   let lift = actor.state.w;
-  if (j.x == 0u) {
+  if (j.x == 0u && p.y < 0.97) {
     let hem = saturate((0.96-p.y)*3.0);
-    bind.z += hem * (sway * p.x - 0.045 * lift);
-    bind.y += hem * lift * 0.025;
-  }
-  if (j.x == 4u && abs(p.x) > 0.29) {
-    let tip = saturate((1.67-p.y)*1.7);
-    bind.x += tip * sway * 0.65;
-    bind.z -= tip * lift * 0.15;
+    let twist = hem * sway;
+    let rotated = mat2x2f(cos(twist),sin(twist),-sin(twist),cos(twist)) * p.xz;
+    bind = vec3f(rotated.x, bind.y, rotated.y);
+    bind.z += hem * (0.15 * lift * p.z - 0.024 * lift);
+    bind.y += hem * (lift * 0.024 + sway * p.x * 0.25);
   }
   let world = m * vec4f(bind, 1);
   return Surface(g.vp * world, world.xyz, normalize((m * vec4f(n, 0)).xyz), color);
@@ -87,9 +85,18 @@ function animate(mesh: SkinnedMesh, motion: HeroMotion, t: number, charge: numbe
   const root = mesh.parent!
   root.position.set(x, y + (fallen ? 10 : 0), z)
   root.rotation.set(fallen ? -Math.PI / 2 : 0, Math.PI - yaw + sweep, 0, 'YXZ')
-  root.scale.setScalar(34)
+  root.scale.setScalar(36)
   const joint = (name: string) => mesh.skeleton.getBoneByName(name)!
   const hips = joint('hips')
+  const cloth = motion.costume
+  joint('Journal0').rotation.set(cloth?.journal ?? 0, 0, (cloth?.skirt ?? 0) * 0.5)
+  joint('Ribbon0').rotation.set(cloth?.ribbon ?? -0.03 * breath, 0, (cloth?.root ?? 0) * 0.5)
+  for (const name of ['TailL', 'TailR']) {
+    const drift = Math.sin(t * 1.8 + (name === 'TailL' ? 0 : 0.6))
+    joint(name + '0').rotation.set(cloth?.trail ?? 0, 0, (cloth?.root ?? 0) + 0.022 * drift)
+    joint(name + '1').rotation.z = (cloth?.middle ?? 0) + 0.028 * drift
+    joint(name + '2').rotation.z = (cloth?.tip ?? 0) + 0.032 * drift
+  }
   hips.position.y = 0.9 - 0.036 * swing * swing + 0.006 * breath - 0.09 * slam
   hips.rotation.set(0, swing * 0.11, 0.038 * swing)
   joint('spine').rotation.set(0.08 * walk + 0.36 * slam - 0.12 * shout, -0.21 * swing, 0)
@@ -213,7 +220,7 @@ export class Hero {
     const rgb = pose.color
     this.data.set(this.mesh.skeleton.boneMatrices!)
     const lift = Math.min(1, pose.hero.speed / 14)
-    const sway = 0.028 * Math.sin(2.7 * time) + 0.15 * lift * Math.sin(pose.hero.stride - 0.45)
+    const sway = 0.022 * Math.sin(2.7 * time) + (pose.hero.costume?.skirt ?? 0)
     this.data.set(
       [
         ...face,
