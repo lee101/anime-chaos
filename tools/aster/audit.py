@@ -10,6 +10,7 @@ import numpy as np
 from scipy.sparse import csr_matrix
 
 from .geometry import SCALE
+from .provenance import take
 
 
 def length(v):
@@ -173,17 +174,28 @@ def measure(folder, skin):
         len(samples), -1, 4
     )
 
-    def excursion(names):
+    def excursion(key, names):
         i = [keys.index(name) for name in names]
-        return np.degrees(
+        angles = np.degrees(
             2 * np.arctan2(length(pose[:, i, :3]), np.abs(pose[:, i, 3]))
-        ).max(axis=1)
+        )
+        metrics[key] = angles.max(axis=1)
+        notes[key] = [names[j] for j in angles.argmax(axis=1)]
 
-    metrics["support-deg"] = excursion(["BustL0", "BustR0"])
-    metrics["elbow-deg"] = excursion([s + "LowerArm" for s in ("left", "right")])
-    metrics["knee-deg"] = excursion([s + "LowerLeg" for s in ("left", "right")])
-    metrics["shoulder-deg"] = excursion([s + "UpperArm" for s in ("left", "right")])
-    metrics["hip-deg"] = excursion([s + "UpperLeg" for s in ("left", "right")])
+    excursion("support-deg", ["BustL0", "BustR0"])
+    for name, bone in [
+        ("elbow", "LowerArm"),
+        ("knee", "LowerLeg"),
+        ("shoulder", "UpperArm"),
+        ("hip", "UpperLeg"),
+        ("clavicle", "Shoulder"),
+        ("wrist", "Hand"),
+        ("ankle", "Foot"),
+        ("pendant", "Earring0"),
+        ("fringe", "Fringe0"),
+    ]:
+        if "left" + bone in keys:
+            excursion(name + "-deg", [s + bone for s in ("left", "right")])
     dots = np.abs((pose[1:] * pose[:-1]).sum(axis=-1))
     slew = np.degrees(2 * np.arccos(np.minimum(dots, 1)))
     slew[clip[1:] != clip[:-1]] = 0
@@ -194,7 +206,10 @@ def measure(folder, skin):
         scales = samples[
             :, 1 + len(channels) + 4 * len(keys) : 1 + len(channels) + 7 * len(keys)
         ].reshape(len(samples), -1, 3)
-        metrics["flex-pct"] = (scales.max(axis=(1, 2)) - 1) * 100
+        muscles = [k for k in keys if k.endswith(("Bicep", "Calf", "Quad"))]
+        loads = scales[:, [keys.index(k) for k in muscles]].max(axis=2)
+        metrics["flex-pct"] = (loads.max(axis=1) - 1) * 100
+        notes["flex-pct"] = [muscles[i] for i in loads.argmax(axis=1)]
     a, b, d = skin.edges()
     metrics["stretch"] = np.zeros(len(samples))
     metrics["compression"] = np.zeros(len(samples))
@@ -226,6 +241,8 @@ def measure(folder, skin):
     pony_tip = locks[np.argmin(skin.rest[locks, 1])]
     tip = np.zeros((len(samples), 3))
     feet = np.empty((2, len(samples), 3))
+    knees = np.empty((2, len(samples)))
+    floor = np.empty((2, len(samples)))
     for start, points in skin.transformed(matrices, face, channels):
         n = points.shape[1]
         chunk = slice(start, start + n)
@@ -259,9 +276,9 @@ def measure(folder, skin):
             metrics[side + "-reach-mm"][chunk] = 1000 * points[hand, :, 2].max(axis=0)
             knee = skin.parts[side + " thigh-high"]
             knee = knee[np.abs(skin.rest[knee, 1] - (1328 - 883) / SCALE) < 0.025]
-            metrics["knee-mm"][chunk] = np.maximum(
-                metrics["knee-mm"][chunk], 1000 * points[knee, :, 1].mean(axis=0)
-            )
+            knees[j, chunk] = 1000 * points[knee, :, 1].mean(axis=0)
+            stocking = skin.parts[side + " thigh-high"]
+            floor[j, chunk] = 1000 * points[stocking, :, 1].min(axis=0)
             sole = skin.select(
                 side + " sole", side + " ferrule", side + " pump", side + " heel"
             )
@@ -270,6 +287,15 @@ def measure(folder, skin):
             feet[j, chunk, 1] = floors[-1] / 1000
         metrics["sole-error-mm"][chunk] = np.abs(np.minimum(*floors))
         metrics["lift-mm"][chunk] = np.maximum(*floors)
+    metrics["knee-mm"] = knees.max(axis=0)
+    notes["knee-mm"] = [
+        "leftLowerLeg" if idx == 0 else "rightLowerLeg" for idx in knees.argmax(axis=0)
+    ]
+    # Keep the knee contact independently testable. A planted toe alone
+    # does not catch floating or sunken knees during the held defeat pose.
+    settled = (clip == "defeat") & (ticks >= 70)
+    metrics["kneel-error-mm"] = np.where(settled, abs(floor).max(axis=0), 0)
+    metrics["shin-penetration-mm"] = np.maximum(0, -floor.min(axis=0))
     metrics["hair-speed"][1:] = np.where(
         clip[1:] == clip[:-1], length(np.diff(tip, axis=0)) / data["step"], 0
     )
@@ -315,6 +341,7 @@ def measure(folder, skin):
         return entry
 
     report = {
+        "take": take(folder),
         "samples": len(samples),
         "fps": round(1 / data["step"]),
         "edges": len(d),

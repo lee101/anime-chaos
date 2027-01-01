@@ -10,6 +10,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from portable import portable
+
 root = Path(__file__).resolve().parents[3]
 sys.path.insert(
     0, str(Path(os.getenv("PRODKIT", root / "manifoldgen-site/workers/prodkit")))
@@ -106,6 +109,7 @@ for i in range(frames + 1):
 scene.frame_set(1)
 scene.render.filepath = "//frames/"
 bpy.ops.file.pack_all()
+portable()
 bpy.ops.wm.save_as_mainfile(
     filepath=str((out / "Aster.blend").resolve()), compress=True
 )

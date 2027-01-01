@@ -13,11 +13,11 @@ FROM python:3.11-slim-bookworm@sha256:239247b4474bd06f64928957080b8b3f0e6b889288
 ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 HOME=/tmp
 WORKDIR /app
 COPY tools/aster/requirements.txt ./
-RUN sed '/^python-fcl/d' requirements.txt > fit.txt \
+RUN sed '/^python-fcl/d; /^Cython/d' requirements.txt > fit.txt \
  && python -m pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: -r fit.txt
 COPY --from=pose /pose/ /pose/
 COPY tools/aster_fit.py tools/
-COPY tools/aster/__init__.py tools/aster/fit.py tools/aster/geometry.py tools/aster/audit.py tools/aster/
+COPY tools/aster/__init__.py tools/aster/fit.py tools/aster/geometry.py tools/aster/audit.py tools/aster/provenance.py tools/aster/
 COPY tools/review/worker.py tools/review/bridge.py tools/review/
 USER 65532:65532
 ENTRYPOINT ["python", "-m", "tools.review.worker"]

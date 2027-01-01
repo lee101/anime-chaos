@@ -344,6 +344,7 @@ export class Hero {
         minFilter: 'linear',
         magFilter: 'linear',
         mipmapFilter: 'linear',
+        maxAnisotropy: 4,
         lodMaxClamp: 4,
       })
       entries.push({ binding: 1, resource: atlas.createView() }, { binding: 2, resource: sampler })
@@ -387,7 +388,7 @@ export class Hero {
         face[4],
         hide,
         sway,
-        0,
+        pose.hero.showroom ? 1 : 0,
         ((rgb >> 16) & 255) / 255,
         ((rgb >> 8) & 255) / 255,
         (rgb & 255) / 255,

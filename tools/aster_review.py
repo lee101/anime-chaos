@@ -67,33 +67,15 @@ def review(folder, judge):
     (folder / "audit.json").write_text(metrics)
     print("Front:", result["art_front"], "orbit IoU:", result["mean_iou"])
     if judge:
-        agy = shutil.which("agy") or Path.home() / ".local/bin/agy"
-        review_path = folder / "helium-medium.md"
-        if review_path.exists():
-            raise FileExistsError(review_path)
-        response = subprocess.run(
-            [
-                agy,
-                "--no-server",
-                "--model",
-                "gemini-helium-medium",
-                "--mode",
-                "plan",
-                "--print-timeout",
-                "160s",
-                "-p",
-                PROMPT,
-            ],
-            cwd=folder,
-            check=True,
-            text=True,
-            stdout=subprocess.PIPE,
-            timeout=190,
+        if __package__:
+            from .aster.critic import judge as critique
+        else:
+            from aster.critic import judge as critique
+        critique(
+            folder,
+            ("baseline.jpg", "candidate.jpg", "front.png", "design.webp"),
+            PROMPT,
         )
-        if not response.stdout.strip():
-            raise RuntimeError("No review returned")
-        review_path.write_text(response.stdout)
-        print(response.stdout)
 
 
 if __name__ == "__main__":

@@ -4,15 +4,15 @@ import { LINKS, PLEATS } from './fabric'
 
 // Refit with tools/aster/weave.py after changing either cut or fold spacing.
 export const WEAVE = {
-  trigger: 0.26971,
-  lift: 0.50798,
-  flare: 0.07527,
-  tension: 0.28798,
-  span: 0.32989,
-  resistance: 0.77815,
-  smoothing: 0.51568,
-  transfer: 0.43232,
-  ease: 0.0006,
+  trigger: 0.16747,
+  lift: 0.65885,
+  flare: 0.04551,
+  tension: 0.47903,
+  span: 0.4,
+  resistance: 0.82446,
+  smoothing: 0.51182,
+  transfer: 0.50533,
+  ease: -0.0004,
 }
 
 interface Knot {

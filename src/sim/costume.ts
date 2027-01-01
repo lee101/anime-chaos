@@ -1,4 +1,4 @@
-import { clamp } from '../core/math'
+import { clamp, smoothstep } from '../core/math'
 import { STEP } from '../core/world'
 import { Fabric } from './fabric'
 import type { Stroke } from './combat'
@@ -83,6 +83,31 @@ class Locks {
 
   sample() {
     return this.swing.flatMap((spring, i) => [this.bend[i].angle, spring.angle])
+  }
+}
+
+// Short locks and suspended jewellery respond to the same head acceleration
+// on different time scales. Only offsets from the gravity pose are stored.
+class Accents {
+  private fringe = new Spring()
+  private comb = new Spring()
+  private pendant = new Spring()
+  private swing = new Spring()
+
+  constructor(private side: number) {}
+
+  step(sway: number, turn: number, bounce: number, inertia: number, jolt: number, torque: number) {
+    const s = this.side
+    const fore = 0.22 * bounce + 0.35 * inertia - 1.3 * jolt + 0.13 * s * turn
+    const cross = 0.33 * turn + 0.21 * sway - 0.23 * torque
+    this.fringe.step(fore * 0.16 - Math.abs(cross) * 0.13, 28 + s, -0.091, 0.018, 1.08)
+    this.comb.step(cross * 0.17 + s * 0.012 * bounce, 23 - s, -0.078, 0.078)
+    this.pendant.step(fore * 0.76, 19 - s, -0.39, 0.34, 0.62)
+    this.swing.step(cross - 0.035 * s * bounce, 18 + s, -0.32, 0.32, 0.67)
+  }
+
+  sample() {
+    return [this.fringe.angle, this.comb.angle, this.pendant.angle, this.swing.angle]
   }
 }
 
@@ -220,7 +245,11 @@ export class Costume {
   private supportR = new Support()
   private flexL = new Muscles()
   private flexR = new Muscles()
+  private accentsL = new Accents(1)
+  private accentsR = new Accents(-1)
   private grasp = new Spring()
+  private armSwing = new Spring()
+  private armDrive = new Spring()
   private left = new Locks()
   private right = new Locks()
   private pleats = new Pleats()
@@ -244,7 +273,7 @@ export class Costume {
     const run = clamp(speed / 19, 0, 1)
     const hand =
       stroke?.move === 'left' ? 1 : stroke?.move === 'right' || stroke?.move === 'bite' ? -1 : 0
-    this.grasp.step(grip ? 1 : 0, 16, 0, 1)
+    this.grasp.step(grip ? 1 : 0, 14, 0, 1)
     const load = Math.max(this.grasp.angle, power * 0.71, action.brace * 0.72)
     this.flexL.step(
       1,
@@ -287,6 +316,10 @@ export class Costume {
     bend = 0,
   ) {
     const running = Math.min(1, speed / 15)
+    // Keep the shoulder follow-through as the feet plant under braking.
+    // Only the amplitudes lag. The hands still follow the actual stride.
+    this.armSwing.step(smoothstep(0, 7, speed), 17, 0, 1, 1.64)
+    this.armDrive.step(smoothstep(7, 21, speed), 21, 0, 1, 1.6)
     const inertia = clamp((speed - previous) / STEP / 22, -1, 1)
     const jolt = Math.min(1, Math.max(0, landing) / 12)
     const turn = clamp(yawRate * 0.16 + spin, -1, 1)
@@ -295,6 +328,8 @@ export class Costume {
     this.ponytail.step(running, turn, sway, inertia, jolt, torque)
     this.veil.step(running, turn, sway, inertia, jolt, torque)
     this.fan.step(running, turn, sway, inertia, jolt, torque)
+    this.accentsL.step(sway, turn, bounce, inertia, jolt, torque)
+    this.accentsR.step(sway, turn, bounce, inertia, jolt, torque)
     const left = this.supportL.offset
     this.supportL.step(1, bounce, turn, sway, inertia, jolt, torque, bend, this.supportR.offset)
     this.supportR.step(-1, bounce, turn, sway, inertia, jolt, torque, bend, left)
@@ -321,7 +356,11 @@ export class Costume {
       supportR: this.supportR.sample(),
       flexL: this.flexL.sample(),
       flexR: this.flexR.sample(),
+      accentsL: this.accentsL.sample(),
+      accentsR: this.accentsR.sample(),
       grasp: this.grasp.angle,
+      armSwing: this.armSwing.angle,
+      armDrive: this.armDrive.angle,
       left: this.left.sample(),
       right: this.right.sample(),
       pleats: this.pleats.sample(),

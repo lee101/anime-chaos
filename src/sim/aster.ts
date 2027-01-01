@@ -81,6 +81,16 @@ function solve(
     .normalize()
     .applyQuaternion(upper.quaternion.clone().invert())
   lower.quaternion.setFromUnitVectors(end.position.clone().normalize(), forearm)
+  if (!leg) {
+    // Turn the upper arm into the bend, not the whole hand. Cancel the
+    // axial twist below the elbow so that both IK endpoints stay put.
+    const roll = new Quaternion().setFromAxisAngle(
+      lower.position.clone().normalize(),
+      -Math.sign(lower.position.x) * 0.42 * forearm.y,
+    )
+    upper.quaternion.multiply(roll)
+    lower.quaternion.premultiply(roll.invert())
+  }
 }
 export const ASTER_HEIGHT_SCALE = 34
 
@@ -166,7 +176,8 @@ export class AsterRig {
         0.018 * run * Math.cos(2 * stride),
       -0.016 * walk - 0.04 * crouch + 0.021 * drive,
     )
-    if (down) hips.position.lerp(new Vector3(0, 0.493, 0.061), down)
+    const drop = Math.sin(Math.PI * down)
+    if (down) hips.position.lerp(new Vector3(-0.052 * drop, 0.4987, 0.061), down)
     const steps = arms.map((side) => {
       const s = side === 'left' ? 1 : -1
       const thigh = this.bone(side + 'UpperLeg')
@@ -179,11 +190,14 @@ export class AsterRig {
       const flight = Math.sin(Math.PI * swing) ** 2 * (move === 'stomp' ? 1 - brace : 1)
       const path = (0.5 * stance - time + smoothstep(0, 1, swing)) * walk * length
       const raised = s === 1 ? kick : 0
+      // Slide the trailing toe back before loading the knee. Keeping the
+      // ankle directly underneath lets the calf cut into the hamstring.
+      const tuck = down + 0.071 * s * drop
       const roll = lerp(
         walk * flight * (0.19 + 0.26 * run) * Math.sin(Math.PI * (1.5 * swing + 0.13)) +
           raised * 0.16,
-        1.27,
-        down,
+        1.38,
+        tuck,
       )
       const yaw = s * (0.078 + 0.14 * combat) + 0.13 * lateral * walk
       const sin = Math.sin(roll)
@@ -203,7 +217,7 @@ export class AsterRig {
       const target = new Vector3(
         lerp(s * lateralGap + lateral * path + 0.041 * raised, s * 0.083, down),
         height + lift,
-        lerp(-0.024 + ahead * path * (1 - raised) + s * stagger + 0.132 * raised, -0.219, down),
+        lerp(-0.024 + ahead * path * (1 - raised) + s * stagger + 0.132 * raised, -0.28, tuck),
       )
       const offset = thigh.position.clone().applyQuaternion(hips.quaternion)
       const dx = target.x - hips.position.x - offset.x
@@ -285,12 +299,23 @@ export class AsterRig {
         return p.sub(upper.position)
       }
       const pump = -s * cycle
+      const trail = run * smoothstep(0.06, 0.98, -pump)
       const target = new Vector3(
-        s * (0.17 + 0.016 * breath + 0.033 * walk - 0.03 * run),
-        -0.454 + 0.036 * walk + 0.09 * run + Math.max(0, pump) * (0.036 + 0.1 * run),
-        0.044 + 0.024 * walk + 0.063 * run + (0.167 + 0.105 * run) * pump,
+        s * (0.17 + 0.016 * breath + 0.033 * walk - 0.03 * run + 0.03 * trail),
+        -0.454 +
+          0.036 * walk +
+          0.09 * run +
+          Math.max(0, pump) * (0.036 + 0.1 * run) -
+          0.079 * trail,
+        // The leading hand can reach farther forward than the trailing hand
+        // can swing back. Keep the wrist near the hip at maximum retraction.
+        0.044 + 0.024 * walk + 0.126 * run + (0.167 + 0.042 * run) * pump + 0.022 * trail,
       )
-      const pole = new Vector3((0.31 + 0.44 * brace + 0.42 * grip + 0.29 * charge) * s, -0.48, -1)
+      const pole = new Vector3(
+        (0.31 + 0.44 * brace + 0.42 * grip + 0.29 * charge + 0.052 * trail) * s,
+        -0.48 - 0.13 * run,
+        -1,
+      )
       if (punch) {
         const guard =
           s === punch
@@ -343,29 +368,35 @@ export class AsterRig {
         arc(target, aim, smoothstep(0.03, 0.94, charge))
         pole.y -= charge * 0.65
       }
-      let close = Math.max(punch ? brace : 0, smash, kick * 0.72, grip, 0.31 * run)
+      let close = Math.max(punch ? brace : 0, smash, kick * 0.72, 0.56 * grip, 0.31 * run)
       let spread = Math.max(roar, charge, whirling)
       let wrist = 0.12 - 1.18 * charge - 0.36 * strike - 0.57 * grip
       let angle = -s * (0.062 + 0.105 * roar - 0.1 * strike)
       if (motion.fallen) {
         const down = kneel(motion)
-        arc(target, new Vector3(0.173 * s, -0.338, 0.317), down)
-        close = lerp(close, 0.36, down)
+        const settle = smoothstep(0.83, 1.87, motion.fallAge ?? 3)
+        const braceFall =
+          s === 1
+            ? new Vector3(0.126, -0.34 - 0.047 * settle, 0.305)
+            : new Vector3(-0.14, -0.36 + 0.083 * settle, 0.282 + 0.059 * settle)
+        arc(target, braceFall, down)
+        close = lerp(close, 0.21 + 0.12 * s, down)
+        wrist += 0.29 * s * down
       }
       if (signature) {
         if (signature === 'vesper') {
           if (s === -1) {
             target.set(-0.271, -0.076 + 0.026 * breath, 0.319)
             pole.set(-0.48, -1, -0.33)
-            wrist = -2.29
+            wrist = -2.18
             angle = -0.27
             spread = 0.52
           } else {
-            target.set(0.123, -0.345 + 0.008 * breath, 0.101)
-            pole.set(1, -0.31, -0.41)
-            close = 0.08
-            wrist = -0.14
-            angle = -0.21
+            target.set(0.018, -0.277 + 0.003 * breath, 0.066)
+            pole.set(1, -0.29, -0.74)
+            close = 0.04
+            wrist = 0.94
+            angle = 0.31
           }
         } else if (signature === 'caldera') {
           target.set(s * 0.053, s === 1 ? 0.028 + 0.012 * breath : -0.118, 0.268 + s * 0.034)
@@ -385,6 +416,17 @@ export class AsterRig {
         }
       }
       solve(upper, lower, hand, target, pole, 0.012 - 0.01 * strike)
+      // Let the clavicle travel with the reach. Take the same rotation out
+      // of the upper arm: the wrist follows the socket without double turning.
+      const direction = new Vector3(s, 0, 0).applyQuaternion(upper.quaternion)
+      const lift = 0.089 * direction.y + 0.121 * smoothstep(-0.12, 0.93, direction.y)
+      const follow = new Quaternion().setFromAxisAngle(
+        new Vector3(0, 1, 0),
+        -s * direction.z * 0.168,
+      )
+      follow.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), s * lift))
+      shoulder.quaternion.multiply(follow)
+      upper.quaternion.premultiply(follow.invert())
       this.bone(side + 'Pronation').rotation.x = 0.44 * wrist
       this.bone(side + 'Radius').rotation.x = 0.85 * wrist
       hand.rotation.set(wrist, 0.05 * s, angle)
@@ -432,20 +474,38 @@ export class AsterRig {
       // the last two joints when open instead of forming a flat fan.
       const fold = smoothstep(0, 0.997 - i * 0.055, closed)
       const relaxed = [0.097, 0.17, 0.24, 0.29][i]
-      const curl = lerp(relaxed * (1 - open * 0.76), 0.99 - i * 0.036, fold)
+      const curl = relaxed * (1 - open * 0.76)
       const spread = sign * [-0.132, -0.027, 0.046, 0.145][i] * (0.38 + 0.67 * open) * (1 - fold)
       const lift = open * [-0.19, -0.065, 0.025, 0.093][i]
-      this.bone(name + 'Proximal').rotation.set(0, spread, -sign * (0.95 * curl + lift))
-      this.bone(name + 'Intermediate').rotation.z = -sign * (1.32 * curl + 0.048 * open)
-      this.bone(name + 'Distal').rotation.z = -sign * (0.72 * curl + 0.104 * open)
+      const knuckle = lerp(0.95 * curl + lift, [1.49, 1.5, 1.43, 1.33][i], fold)
+      const middle = lerp(1.32 * curl + 0.048 * open, [1.45, 1.5, 1.44, 1.37][i], fold)
+      const tip = lerp(0.72 * curl + 0.104 * open, [0.88, 0.96, 0.89, 0.84][i], fold)
+      this.bone(name + 'Proximal').rotation.set(
+        i === 3 ? -0.086 * fold : 0,
+        spread,
+        -sign * knuckle,
+      )
+      this.bone(name + 'Intermediate').rotation.z = -sign * middle
+      this.bone(name + 'Distal').rotation.z = -sign * tip
     }
+    // Oppose the thumb only after the fingertips have rolled in. Passing
+    // across the palm at the same rate pushes it through the index finger.
+    const oppose = smoothstep(0.54, 1, closed)
     this.bone(side + 'ThumbMetacarpal').rotation.set(
-      0.27 * tension,
-      sign * (0.2 * tension - 0.24 * open),
-      -sign * 0.4 * tension,
+      0.056 * tension,
+      sign * (-0.226 * tension - 0.24 * open),
+      -sign * 0.692 * tension,
     )
-    this.bone(side + 'ThumbProximal').rotation.y = sign * 0.48 * tension
-    this.bone(side + 'ThumbDistal').rotation.y = sign * 0.6 * tension
+    this.bone(side + 'ThumbProximal').rotation.set(
+      0,
+      sign * (0.19 * tension + 0.124 * oppose),
+      -sign * 0.105 * tension,
+    )
+    this.bone(side + 'ThumbDistal').rotation.set(
+      0,
+      sign * (0.27 * tension + 0.566 * oppose),
+      -sign * 0.062 * tension,
+    )
   }
 
   private correctives(side: string, load?: number[]) {
@@ -457,16 +517,23 @@ export class AsterRig {
     this.bone(side + 'Deltoid')
       .quaternion.identity()
       .slerp(shoulder.quaternion, 0.45)
-    this.bone(side + 'Elbow')
-      .quaternion.identity()
-      .slerp(elbow.quaternion, 0.5)
+    const hinge = this.bone(side + 'Elbow')
+    hinge.quaternion.identity().slerp(elbow.quaternion, 0.5)
+    // Follow the inside of the bend as the upper and lower arm converge.
+    // Restoring depth there avoids a thin, tube-like crook at high flexion.
+    const flex = 1 - elbow.quaternion.w ** 2
+    const sign = side === 'left' ? 1 : -1
+    const fold = new Vector3(sign, 0, 0).applyQuaternion(elbow.quaternion)
+    fold.x -= sign
+    hinge.position.addScaledVector(fold, (5.1 / 720) * flex)
+    hinge.scale.set(1 - 0.144 * flex, 1 + 0.255 * flex, 1 + 0.364 * flex)
     this.bone(side + 'Knee')
       .quaternion.identity()
       .slerp(knee.quaternion, 0.5)
 
     // Longitudinal shortening compensates for lateral expansion: the product
     // of the three scales is one. The humanoid chain stays at bind length.
-    const bicep = 1 + 0.044 * (load?.[0] ?? 0) + 0.054 * (1 - elbow.quaternion.w ** 2)
+    const bicep = 1 + 0.044 * (load?.[0] ?? 0) + 0.054 * flex
     const quad = 1 + 0.037 * (load?.[1] ?? 0)
     const calf = 1 + 0.052 * (load?.[2] ?? 0)
     this.bone(side + 'Bicep').scale.set(1 / (bicep * bicep), bicep, bicep)
@@ -504,6 +571,21 @@ export class AsterRig {
     // collar rather than hanging straight through the raised upper arms.
     const gravity = clamp(-Math.atan2(down.z, -down.y), -0.68, 0.42)
     const bank = clamp(Math.atan2(down.x, -down.y), -0.35, 0.35)
+    for (const side of arms) {
+      const s = side === 'left' ? 1 : -1
+      const offsets = s === 1 ? cloth?.accentsL : cloth?.accentsR
+      const breeze = Math.sin(2.8 * t + 0.55 * s)
+      this.bone(side + 'Fringe0').rotation.set(
+        Math.min(0.015, (offsets?.[0] ?? 0) + 0.104 * gravity - 0.009 - 0.012 * breeze),
+        0,
+        (offsets?.[1] ?? 0) + 0.017 * breeze,
+      )
+      this.bone(side + 'Earring0').rotation.set(
+        clamp(gravity + (offsets?.[2] ?? 0) + 0.046 * breeze, -0.91, 0.74),
+        0,
+        clamp(bank + (offsets?.[3] ?? 0) + 0.035 * breeze, -0.39, 0.39),
+      )
+    }
     const root = this.bone('Pony0')
     const elbow = contacts[2].start
     // Distribute an approaching elbow over the full length of the ponytail,
@@ -597,8 +679,13 @@ export class AsterRig {
     const stance = signature ? { vesper: -0.14, caldera: 0.29, nacre: -0.25 }[signature] : 0
     const twist =
       fist * (0.41 * wind - 0.62 * drive) - 0.34 * whirling + 0.22 * kick - 0.18 * power + stance
+    const drop = Math.sin(Math.PI * down)
     const roll =
-      0.038 * step + 0.094 * kick - 0.059 * fist * drive + (signature ? 0.091 + 0.013 * breath : 0)
+      0.038 * step +
+      0.094 * kick -
+      0.059 * fist * drive +
+      0.105 * drop +
+      (signature ? 0.091 + 0.013 * breath : 0)
     hips.rotation.set(0, 0.074 * cycle + 0.28 * twist, roll, 'YXZ')
     this.feet(motion, action, run, walk, power)
     const lean =
@@ -611,11 +698,15 @@ export class AsterRig {
       0.126 * follow -
       0.083 * kick +
       0.083 * wind * fist * fist
-    this.bone('spine').rotation.set(0.68 * lean, -0.106 * cycle + 0.42 * twist, -0.73 * roll)
+    this.bone('spine').rotation.set(
+      0.68 * lean,
+      -0.106 * cycle + 0.42 * twist + 0.087 * bow,
+      -0.73 * roll - 0.071 * bow,
+    )
     this.bone('chest').rotation.set(
-      0.32 * lean - 0.023 * breath - 0.04 * power,
-      -0.061 * cycle + 0.26 * twist,
-      0.036 * fist * drive,
+      0.32 * lean - 0.023 * breath - 0.04 * power + 0.074 * drop,
+      -0.061 * cycle + 0.26 * twist + 0.073 * bow,
+      0.036 * fist * drive + 0.071 * drop,
     )
     this.bone('upperChest').rotation.set(
       0.025 * power,
@@ -635,7 +726,9 @@ export class AsterRig {
         (signature ? { vesper: -0.32, caldera: 0.27, nacre: -0.41 }[signature] : 0),
       0.024 * breath + (signature ? 0.054 : 0),
     )
-    this.arms(motion, action, cycle, run, walk, charge, breath)
+    const swing = cloth ? cloth.armSwing * (1 - down) : walk
+    const effort = cloth ? cloth.armDrive * (1 - down) : run
+    this.arms(motion, action, Math.sin(stride) * swing, effort, swing, charge, breath)
     for (const side of arms) {
       const locks = side === 'left' ? cloth?.left : cloth?.right
       const sign = side === 'left' ? 1 : -1
@@ -664,10 +757,24 @@ export class AsterRig {
     }
     this.drape.pose(cloth?.fabric, t)
     this.hair(cloth, t)
-    const blink = Math.max(bow, smoothstep(0.105, 0.012, Math.abs((t % 3.7) - 3.45)))
+    const blinkClock = (t + 0.11 * Math.sin(1.03 * t)) % 3.7
+    const blink = Math.max(
+      bow,
+      smoothstep(3.36, 3.427, blinkClock) * (1 - smoothstep(3.478, 3.602, blinkClock)),
+    )
     const alert = (1 - blink) * (fallen ? 0 : 1)
-    const glance = (0.17 * Math.tanh(3 * Math.sin(t * 1.35)) - 0.24 * twist - 0.08 * cycle) * alert
-    const level = (0.08 * Math.sin(t * 1.6) + 0.28 * roar - 0.22 * slam) * alert
+    // Fixate between short glances. Eyes lead a turn and find the target
+    // before the hands arrive, instead of drifting through the full strike.
+    const settle = 1 - Math.max(charge, roar, drive)
+    const look = Math.tanh(11 * Math.sin(t * 1.35 + 0.48 * Math.sin(t * 2.27)))
+    const glance =
+      ((0.135 * look - 0.073 * cycle) * settle - 0.27 * twist - 0.16 * fist * wind) * alert
+    const level =
+      (0.07 * Math.sin(t * 1.6) * settle +
+        0.28 * roar -
+        0.22 * slam +
+        (signature === 'nacre' ? 0.13 : 0)) *
+      alert
     return [
       blink,
       Math.max(roar, charge * 0.74, follow * 0.53),

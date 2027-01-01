@@ -22,20 +22,20 @@ TORSO = np.array(
         (321, 85, 52, -61),
         (347, 84, 55, -59),
         (368, 87, 58, -57),
-        (396, 80, 56, -55),
-        (417, 70, 51, -54),
-        (450, 60, 49, -52),
-        (466, 58, 48, -52),
-        (479, 61, 49, -56),
-        (507, 82, 57, -65),
-        (537, 100, 70, -73),
+        (396, 81, 57, -54),
+        (417, 75, 54, -53),
+        (450, 67, 52, -53),
+        (466, 65.5, 51, -54),
+        (479, 68, 52, -57),
+        (507, 83, 58, -68),
+        (537, 100, 70, -76),
         (575, 114, 86, -83),
     ]
 )
 contour = PchipInterpolator(TORSO[:, 0], TORSO[:, 1:])
 support = PchipInterpolator(
     [202, 288, 309, 329, 344, 355, 366, 372, 381, 390, 398, 407, 417, 436, 575],
-    [0, 0, 12, 32, 45, 49.2, 51, 51.4, 50, 46, 40, 24, 9, 0, 0],
+    [0, 0, 10, 28, 40.5, 45, 47.5, 48, 46, 42, 36, 25, 14, 0, 0],
 )
 
 
@@ -102,7 +102,7 @@ def complexion(x, y, z):
         + 0.38 * bell(x, 0, 4) * bell(y, 366, 23)
         + 0.19 * bell(abs(x), 35, 29) * bell(y, 343, 17)
     )
-    shade += 0.32 * bell(y, 252, 19) + 0.28 * bell(abs(x), 82, 16) * bell(y, 322, 19)
+    shade += 0.32 * bell(y, 252, 19) + 0.19 * bell(abs(x), 82, 21) * bell(y, 322, 22)
     shade += smooth(257, 306, y) * 0.14 * bell(x, 0, 7) * smooth(-19, -49, z)
     shade += (
         0.12
@@ -123,6 +123,13 @@ def complexion(x, y, z):
 
 def torso_weights(x, y, z):
     ws = trunk(x, y, z)
+    # Reserve the fourth weight for the humerus across the axillary fold.
+    # Otherwise the top-four cutoff swaps a moving influence for a trunk
+    # influence halfway along an edge when the arm lifts overhead.
+    axilla = smooth(38, 56, abs(x)) * smooth(378, 345, y) * smooth(77, 55, z)
+    transfer = ws["chest"] * axilla
+    ws["chest"] -= transfer
+    ws["upperChest"] += transfer
     support = 0.74 * smooth(292, 354, y) * smooth(418, 379, y) * smooth(36, 99, z)
     for k in ws:
         ws[k] *= 1 - support
@@ -132,16 +139,16 @@ def torso_weights(x, y, z):
         ws[label + "0"] = support * portion * (1 - tip)
         ws[label + "1"] = support * portion * tip
     sleeve = (
-        smooth(29, 76, abs(x))
-        * smooth(246, 270, y)
-        * smooth(343, 306, y)
-        * smooth(36, 17, z)
+        smooth(17, 89, abs(x))
+        * smooth(231, 281, y)
+        * smooth(363, 301, y)
+        * smooth(55, 11, z)
     )
     for k in ws:
         ws[k] *= 1 - sleeve
     for s, side in SIDES:
         base = (s * x > 0) * sleeve
-        socket = smooth(47, 112, s * x)
+        socket = smooth(54, 121, s * x)
         ws[side + "Shoulder"] = base * (1 - socket)
         ws[side + "Deltoid"] = base * socket
     return ws
@@ -163,7 +170,27 @@ def shoulder_skin(m):
             mix(321, neckline(a) + 1, np.linspace(0, 1, 20)[1:, None]),
         ]
     )
-    points = torso(a, levels)
+    # Round the rectangular patch cutouts into shoulder sockets. Continue
+    # the warp onto the surrounding rings so the corners do not turn into
+    # long, nearly collinear triangles when the upper arm rotates forward.
+    angles = np.broadcast_to(a, levels.shape).copy()
+    for s, _ in SIDES:
+        u = (a - s * np.pi / 2) / (TAU * side_width / n)
+        v = (levels - 296) / 25
+        weight = smooth(2.2, 1, abs(u)) * smooth(1.68, 1, abs(v))
+        angles += (
+            (a - s * np.pi / 2) * (np.sqrt(1 - 0.5 * np.minimum(v * v, 1)) - 1) * weight
+        )
+        levels += 25 * v * (np.sqrt(1 - 0.5 * np.minimum(u * u, 1)) - 1) * weight
+    points = torso(angles, levels)
+    # The axillary fold descends into the rib cage. Keeping the bottom
+    # of the socket level with the inner arm gives a square cutout at rest.
+    blend = np.where(
+        levels < 321, bell(levels, 321, 16), smooth(neckline(angles) + 1, 321, levels)
+    )
+    fold = smooth(0.56, 0.06, abs(np.cos(angles))) * blend
+    points[..., 1] += 12.2 * fold
+    points[..., 0] += 4.55 * np.sin(angles) * fold
     fields = torso_weights(*np.moveaxis(points, -1, 0))
     body = m.grid(
         "Neck and clavicles",
@@ -208,24 +235,24 @@ def arm(m, side, s, start, origin):
     rows = [start]
     sections = [
         # axial position, center Y,Z, radii
-        (107, 298, -8, 27, 29),
-        (121, 298, -8, 29.25, 31.25),
-        (138, 296, -8, 28, 29.5),
-        (158, 294, -8, 26, 27),
-        (179, 292, -6, 24, 25.7),
-        (196, 292, -5, 24.5, 26),
-        (213, 292, -5, 24.3, 25),
-        (230, 293, -6, 23, 23),
-        (251, 292, -8, 21, 21),
-        (269, 291, -10, 19, 19),
-        (280, 290, -11, 18, 18),
-        (286, 290, -11, 18, 18),
-        (290, 290, -11, 19.5, 19),
-        (295, 290, -10, 19, 19),
-        (302, 290, -8, 18.5, 19),
-        (313, 290, -5, 21, 21),
-        (330, 290, -4, 23, 22.5),
-        (351, 290, -3, 22, 21),
+        (107, 295.4, -8, 28.7, 29),
+        (121, 295.5, -8, 29.45, 29.6),
+        (138, 295, -8, 29.1, 29),
+        (158, 293, -8, 27.2, 26.6),
+        (179, 292, -7, 24.5, 25.25),
+        (196, 292, -6, 24, 26),
+        (213, 292, -6, 24, 25),
+        (230, 293, -6, 23.5, 24.75),
+        (251, 292, -8, 21.45, 22.6),
+        (269, 291, -10, 19.5, 20.7),
+        (280, 290, -11, 19.25, 18),
+        (286, 290, -11, 20.5, 19),
+        (290, 290, -11, 21, 20),
+        (295, 290, -10, 20.5, 19.25),
+        (302, 290, -8, 20.2, 19.5),
+        (313, 289, -6, 21.35, 21.25),
+        (330, 289, -5, 22.75, 22.32),
+        (351, 289, -3, 21.77, 20.9),
         (377, 290, -3, 19, 17.5),
         (402, 290, -3, 16.5, 15),
         (429, 290, -2, 14, 13),
@@ -233,14 +260,24 @@ def arm(m, side, s, start, origin):
         (469, 290, -1, 13, 12),
     ]
     for x, y, z, w, d in sections:
-        fullness = bell(x, 191, 44) * np.maximum(0, dz) ** 2
+        front = np.maximum(0, dz)
+        outer = np.maximum(0, -dy)
+        fullness = bell(x, 202, 49) * front**2
+        triceps = bell(x, 189, 53) * np.maximum(0, -dz) ** 2
+        crest = bell(x, 133, 40) * outer
+        tendon = bell(x, 284, 10) * front**2
+        extensor = bell(x, 326, 38) * outer * (1 - 0.3 * dz)
         p = vec(
             s * x,
-            y + w * dy - 2.2 * bell(x, 134, 28) * np.maximum(0, -dy),
-            z + d * dz + 1.9 * fullness - 1.5 * bell(x, 289, 7) * np.maximum(0, dz),
+            y + w * dy - 1.32 * crest + 1.1 * triceps - 1.35 * extensor,
+            z + d * dz + 2.4 * fullness - 1.85 * triceps - 2 * tendon,
         )
         if x == 107:
-            rows.append(mix(start, p, 0.5) + vec(0, np.minimum(0, dy) * 1.6, 0))
+            armpit = np.maximum(0, dy) ** 6
+            rows.append(
+                mix(start, p, 0.5)
+                + vec(-2.1 * s * armpit, np.minimum(0, dy) * 0.88 - 2.6 * armpit, 0)
+            )
         rows.append(p)
     points = np.array(rows)
     # Smooth the sleeve transition in arc length, holding the shared ring
@@ -257,8 +294,8 @@ def arm(m, side, s, start, origin):
     channels = weights(
         a,
         [
-            (side + "Shoulder", 47, 112),
-            (side + "Deltoid", 87, 170),
+            (side + "Shoulder", 54, 121),
+            (side + "Deltoid", 89, 174),
             (side + "UpperArm", 223, 306),
             (side + "Elbow", 274, 359),
             (side + "LowerArm", 310, 382),
@@ -267,19 +304,22 @@ def arm(m, side, s, start, origin):
             (side + "Hand", 0, 0),
         ],
     )
-    bicep = bell(a, 202, 54) * channels[side + "UpperArm"]
+    bicep = bell(a, 202, 54) * channels[side + "UpperArm"] * smooth(129, 166, a)
     channels[side + "UpperArm"] -= bicep
     channels[side + "Bicep"] = bicep
-    fade = smooth(0, 43, sample_arc[:, None])
+    fade = smooth(0, 53, sample_arc[:, None])
     for key in dict.fromkeys([*channels, *origin]):
         channels[key] = np.broadcast_to(
             mix(origin.get(key, 0), channels.get(key, 0), fade), x.shape
         )
-    warmth = 0.23 * bell(a, 288, 18) * smooth(-8, 13, z) + 0.1 * bell(
+    warmth = 0.32 * bell(a, 288, 18) * smooth(-8, 13, z) + 0.14 * bell(
         a, 267, 37
     ) * smooth(-8, -20, z)
-    warmth += 0.32 * bell(a, 94, 38) * smooth(291, 323, y)
-    warmth += 0.1 * bell(a, 164, 17) * smooth(292, 314, y)
+    warmth += 0.22 * bell(a, 93, 38) * smooth(292, 323, y)
+    warmth += 0.36 * bell(a, 439, 8.9)
+    warmth += 0.14 * bell(a, 164, 17) * smooth(292, 314, y)
+    warmth += 0.12 * bell(a, 288, 10) * bell(z, -28, 9)
+    warmth += 0.09 * bell(a, 230, 50) * bell(z, -10, 7) * smooth(299, 315, y)
     glint = 0.099 * bell(a, 124, 26) * bell(y, 268, 8) + 0.03 * bell(a, 333, 34) * bell(
         y, 274, 11
     )
@@ -328,7 +368,7 @@ def embroidery(m):
     edge = bell(seam, 0.842 + 0.17 * bell(v, 0.55, 0.27), 0.024) * smooth(0.22, 0.46, v)
     sparkle = bell(v, 0.118 + 0.034 * np.sin(8 * a), 0.011) * bell(a, 0.692, 0.145)
     fabric = paint(
-        fabric, "dbd8e8", 0.44 * fold + 0.19 * edge + 0.17 * sheen + 0.43 * sparkle
+        fabric, "dbd8e8", 0.31 * fold + 0.16 * edge + 0.17 * sheen + 0.51 * sparkle
     )
     piping = (
         bell(seam, division, 0.032) + bell(seam, 0, 0.027) + bell(seam, 1.37, 0.048)
@@ -348,7 +388,7 @@ def embroidery(m):
         motif = (abs(leaf - 1) < 0.17) | (abs(curl - 0.043) < 0.006) & (x > -0.02)
         motif |= (abs(y + 0.038 + 0.016 * np.cos(20 * x)) < 0.005) & (abs(x) < 0.262)
         motif |= np.hypot((x + 0.05) * 0.42, y - 0.145 * x) < 0.012
-        fabric = paint(fabric, "f0bb79", motif * 1.0)
+        fabric = paint(fabric, "e9a65b", motif * smooth(1.29, 2.33, a))
     tile(m, "corset", fabric, "leather")
 
 
@@ -448,12 +488,15 @@ def harness(m, s, side, back):
     # Follow the warped skin patch, sharing exactly its shoulder/bust weights.
     def band(u, v):
         height = mix(255, 365 if back else 339, v)
-        angle = 0.54 + 0.32 * smooth(0, 1, v) - 0.15 * bell(v, 0.32, 0.18)
-        width = 5.5 + 1.57 * v
-        angle += width * np.sin(u * TAU) / contour(height)[..., 0]
+        # Constant slope across the broadening shoulder; measure width on
+        # the surface rather than in angular space around the torso.
+        width = contour(height)[..., 0]
+        center = mix(15.4, 68 if back else 64.5, v) + 1.3 * np.sin(np.pi * v)
+        angle = np.arcsin(center / width)
+        angle += (4.4 + 1.14 * v) * np.sin(u * TAU) / width
         if back:
             angle = np.pi - angle
-        return torso(s * angle, height, 1.56 + 1.35 * np.cos(u * TAU))
+        return torso(s * angle, height, 1.43 + 1.17 * np.cos(u * TAU))
 
     u, v = rings(12, 48)
     m.grid(
@@ -465,7 +508,64 @@ def harness(m, s, side, back):
         cap="se",
     )
     for u0 in [0.181, 0.819]:
-        line(m, side + " strap piping", band(u0, v[:, 0]), 0.53, "antique", n=4)
+        line(m, side + " strap piping", band(u0, v[:, 0]), 0.56, "gold", n=5)
+    if not back:
+        t = np.linspace(0, TAU, 25)
+        points = band(0.175 * np.sin(t), 0.43 + 0.062 * np.cos(t))
+        points[:, 2] += 1.05
+        line(m, side + " strap link", points, 1.15, "gold", n=6)
+
+
+def filigree(m, s, side):
+    # Inlaid ornament on each outer panel. Design the vine in pattern
+    # coordinates, then form it over the actual curved leather and binding.
+    for pos, sign in [(0.115, 1), (0.895, -1)]:
+
+        def trace(a, y, pad=1.35, pos=pos, sign=sign):
+            return panel(s * a, pos + sign * y, pad)
+
+        q = np.linspace(0, 1, 27)
+        angle = mix(0.39, 1.235, q)
+        y = -0.029 + 0.014 * np.sin(4.1 * np.pi * q) + 0.025 * np.sin(np.pi * q)
+        line(
+            m,
+            side + " stem",
+            trace(angle, y),
+            0.22 + 0.81 * np.sin(q * np.pi) ** 0.62,
+            "gold",
+        )
+        for direction in [-1, 1]:
+            t = np.linspace(0, 1, 19)
+            arc = t * 1.62 * np.pi
+            radius = mix(1, 0.34, t)
+            x = 0.817 + direction * (0.145 + 0.121 * np.cos(arc) * radius)
+            h = -0.002 + 0.039 * np.sin(arc) * radius + 0.018 * t
+            line(
+                m,
+                side + " scroll",
+                trace(x, h, 1.56),
+                0.36 + 0.53 * np.sin(t * np.pi),
+                "champagne",
+            )
+            x = 0.817 + direction * 0.068 * np.sin(t * np.pi) ** 1.3
+            h = mix(-0.055, 0.052, t)
+            line(
+                m,
+                side + " petal",
+                trace(x, h, 1.93),
+                0.73 + 0.26 * np.sin(t * np.pi),
+                "gold",
+            )
+        center = trace(0.817, 0.004, 2.24)
+        m.jewel(
+            side + " spine stud",
+            center,
+            (2.22, 3.05, 2.22),
+            "champagne",
+            torso_weights,
+            n=7,
+            rows=4,
+        )
 
 
 def bodice(m):
@@ -485,6 +585,13 @@ def bodice(m):
     u, v = rings(112, 38)
     a = (u - 0.5) * TAU
     m.grid("Bodice", panel(a, v), "corset", torso_weights)
+    rim = np.linspace(0, 1, 4)[:, None]
+    m.grid(
+        "Inside binding",
+        panel(a[:1], 0.009 * (1 - rim), -3 * (1 - rim)),
+        "onyx",
+        torso_weights,
+    )
     for t, offset, r, color in [
         (0, 1.1, 3.25, "onyx"),
         (0.01, 3.9, 1.85, "champagne"),
@@ -502,6 +609,7 @@ def bodice(m):
     for row in (0, -1):
         line(m, "Neck trim", torso(a[row], y[row], 3.1), 1.15, "gold")
     for s, side in SIDES:
+        filigree(m, s, side)
         for back in (False, True):
             harness(m, s, side, back)
         for k, level in enumerate([424, 469, 512, 542]):

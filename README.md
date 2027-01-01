@@ -36,13 +36,14 @@ Try **Rampage** against the city defenses, **Rival Battle** against a kaiju or *
 
 ## Character workshop
 
-Aster is an original adult heroine. The playable avatar was built around a skeleton from the [original concept](docs/aster/design.webp), not auto-rigged from the [static reconstruction study](docs/aster/). Her 196 joints and 17 facial targets support foot placement, hand targeting, eye movement, muscle correctives, layered hair and a pleated skirt. The body, cloth and hair use the simulation clock so replay can reproduce the pose. Powers connect her palms to the original trace origin. The underlying gameplay reach, grab points and damage can extend beyond the visible hands.
+Aster is an original adult heroine. The playable avatar was modeled and rigged to match the [original concept](docs/aster/design.webp), not auto-rigged from the [static reconstruction study](docs/aster/). Her 204 joints and 17 facial targets support foot placement, hand targeting, gaze, muscle correctives, layered hair, earrings and a pleated skirt. The body, cloth and hair use the simulation clock so replay can reproduce the pose. Powers connect her palms to the original trace origin. The underlying gameplay reach, grab points and damage can extend beyond the visible hands.
 
 ![Aster from eight angles](docs/aster/heroine/angles.jpg)
 
-- **Aster by Anime Chaos** — [rig, Blender proofs and collision checks](tools/aster/) · [portrait](docs/aster/heroine/detail.png) · [combat](docs/aster/heroine/actions.jpg) · [movement](docs/aster/heroine/travel.jpg).
+- **Aster by Anime Chaos** — [rig, Blender scene and animation export](tools/aster/) · [portrait](docs/aster/heroine/detail.png) · [expressions](docs/aster/heroine/express.jpg) · [combat](docs/aster/heroine/actions.jpg) · [movement](docs/aster/heroine/travel.jpg).
+- **Motion review** — [joint extensions](docs/aster/heroine/joints.jpg) · [reverse angles](docs/aster/heroine/follow.jpg) · [loading and recovery](docs/aster/heroine/limits.jpg) · [power poses](docs/aster/heroine/stage.jpg). The [workshop](tools/aster/) measures 23 stress clips, tests 30 targeted pairs of surfaces for intersections, and checks the Blender proofs against the game rig.
 - **Mio Starbell by V5 Games**, from Netwrck — [Blender scene](tools/blender/Mio.blend) · [regeneration guide](tools/blender/). Her modified Starlight model has separate hair, skirt, ribbon and journal dynamics.
-- The game targets these specific rigs. Other VRM viewers use the embedded SpringBone settings, not the game's additional solvers. [Symplect3D](https://github.com/tuzuminami/symplect3d/releases/tag/v0.4.0) was a reference, not a runtime dependency.
+- The game targets these specific rigs. Compatible VRM viewers can use the embedded springs and Aster's bend and wrist constraints, not the game's additional solvers. Use the baked Blender or glTF take for the game motion. [Symplect3D](https://github.com/tuzuminami/symplect3d/releases/tag/v0.4.0) was a reference, not a runtime dependency.
 
 ## Optional paid art APIs
 

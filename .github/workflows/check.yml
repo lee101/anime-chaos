@@ -30,6 +30,40 @@ jobs:
           VITE_ART_TEST: anime-chaos-release-canary
       - run: npm run check:dist
 
+  avatar-motion:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install workshop wheels
+        run: |
+          python3 -m venv "$RUNNER_TEMP/workshop"
+          "$RUNNER_TEMP/workshop/bin/python" -m pip install --only-binary=:all: -r tools/aster/requirements.txt
+          echo "$RUNNER_TEMP/workshop/bin" >> "$GITHUB_PATH"
+      - run: python -m unittest tools.aster.test_workshop
+      - name: Check every tick of the published avatar and portable animation
+        run: |
+          out=aireport/motion
+          mkdir -p "$out"
+          cp public/aster.vrm "$out/aster.glb"
+          python -m tools.aster.audit "$out"
+          python -m tools.aster.motion_glb "$out"
+          node tools/aster/check-motion.mjs "$out"
+          python -m tools.aster.strain "$out" --every 1
+          python -m tools.aster.contacts "$out" --every 1 --strict
+          python -m tools.aster.report "$out"
+
   isolated-fit:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

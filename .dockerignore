@@ -8,6 +8,7 @@
 !tools/aster/audit.py
 !tools/aster/fit.py
 !tools/aster/geometry.py
+!tools/aster/provenance.py
 !tools/aster/requirements.txt
 !tools/aster/reference.ts
 !tools/aster/skeleton.ts

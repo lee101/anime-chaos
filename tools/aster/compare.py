@@ -15,12 +15,13 @@ def export(folder):
     import bpy
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from poses import Animation, selections
+    from poses import Animation, review_samples
+    from provenance import verified
     from studio import setup
 
     _scene, rig, mesh = setup(folder)
     animation = Animation(folder, rig, mesh)
-    report = json.loads((folder / "audit.json").read_text())
+    report = verified(folder)
 
     def vertices(evaluated):
         coords = np.empty(len(evaluated.data.vertices) * 3, dtype=np.float32)
@@ -33,25 +34,27 @@ def export(folder):
         return (p[:, [0, 2, 1]] * [1, 1, -1]).astype("<f4")
 
     posed = {"bind": vertices(mesh)}
-    for _, sample, _ in selections(report):
-        if str(sample) in posed:
-            continue
+    for sample in sorted(review_samples(report)):
         animation.pose(sample)
         bpy.context.view_layer.update()
         evaluated = mesh.evaluated_get(bpy.context.evaluated_depsgraph_get())
         posed[str(sample)] = vertices(evaluated)
-    np.savez(folder / "blender-skin.npz", **posed)
+    np.savez(folder / "blender-skin.npz", take=report["take"], **posed)
 
 
 def compare(folder):
     from scipy.spatial import cKDTree
 
     from .audit import Skin, length, motion
+    from .provenance import verified
 
     skin = Skin(folder / "aster.glb")
     data, controls, matrices = motion(folder)
     results = np.load(folder / "blender-skin.npz")
-    ids = [int(k) for k in results.files if k != "bind"]
+    report = verified(folder)
+    if str(results["take"]) != report["take"]:
+        raise ValueError("Re-export the current Blender samples")
+    ids = [int(k) for k in results.files if k not in ("bind", "take")]
 
     # glTF importers may permute vertices or split a shared UV seam. Use a
     # bidirectional nearest-point check on the actual evaluated positions.
@@ -71,7 +74,9 @@ def compare(folder):
             scores[str(key)] = float(
                 deviation(points[:, local], results[str(key)]).max() * 1000
             )
-    (folder / "blender-delta.json").write_text(json.dumps(scores, indent=1) + "\n")
+    (folder / "blender-delta.json").write_text(
+        json.dumps({"take": report["take"], "deviation_mm": scores}, indent=1) + "\n"
+    )
     print(
         len(ids),
         "extremes compared; maximum point deviation in mm:",

@@ -7,6 +7,9 @@ from pathlib import Path
 import bpy
 from mathutils import Euler, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from provenance import record, sha
+
 
 def cel(material):
     tree = material.node_tree
@@ -50,7 +53,7 @@ def cel(material):
     paint = bsdf.inputs["Base Color"].links[0].from_socket
     attr = node("Attribute", attribute_name="_ASTER")
     split = node("SeparateXYZ", {0: attr}).node
-    kind, _rough, metal = split.outputs
+    kind, _rough, _metal = split.outputs
     geometry = node("NewGeometry").node
     normal = geometry.outputs["Normal"]
     incoming = geometry.outputs["Incoming"]
@@ -92,42 +95,49 @@ def cel(material):
 
     # Two long studio cards and a dark flag give lacquer a crisp reflection
     # without turning hair and skin into the same polished plastic.
-    leather, cloth, hair, socks, gem = (is_kind(k) for k in [7, 6, 5, 10, 9])
-    rx, _ry, rz = node("SeparateXYZ", {0: reflected}).node.outputs
-    stripe = plus(rx, times(rz, 0.19))
+    leather, cloth, hair, socks, gem, metal = (is_kind(k) for k in [7, 6, 5, 10, 9, 8])
+    rx, ry, rz = node("SeparateXYZ", {0: reflected}).node.outputs
+    stripe = plus(rx, times(rz, 0.24))
     vertical = plus(
-        streak(stripe, -0.8, -0.71, 0.105),
-        times(0.62, streak(stripe, 0.58, 0.72, 0.09)),
+        streak(stripe, -0.633, -0.606, 0.024),
+        times(0.63, streak(stripe, 0.71, 0.727, 0.018)),
     )
-    canopy = times(streak(rz, 0.26, 0.43, 0.11), streak(rx, -0.81, 0.55, 0.21))
-    bright = times(streak(stripe, -0.752, -0.729, 0.022), band(-0.22, 0.53, rz))
+    falloff = band(0.32, -0.47, ry)
+    canopy = times(
+        streak(plus(rz, times(rx, 0.22)), 0.61, 0.638, 0.014),
+        streak(rx, -0.47, 0.31, 0.068),
+    )
+    bright = times(streak(stripe, -0.621, -0.608, 0.011), band(-0.11, 0.78, rz))
     reflected_light = plus(
-        plus(times(vertical, 0.072), times(canopy, 0.107)), times(bright, 0.22)
+        times(plus(times(vertical, 0.057), times(canopy, 0.068)), plus(0.079, falloff)),
+        times(bright, 0.172),
     )
     glaze = times(
-        reflected_light, plus(leather, plus(times(metal, 4), times(socks, 0.21)))
+        reflected_light, plus(leather, plus(times(metal, 5), times(socks, 0.15)))
     )
-    pigment = blend(pigment, (0.84, 0.84, 1, 1), glaze, "ADD")
+    pigment = blend(pigment, (1, 0.88, 0.89, 1), glaze, "ADD")
     glint = dot(reflected, Vector((-0.48, -0.90, 0.44)).normalized())
-    gloss = mathnode("POWER", mathnode("MAXIMUM", glint, 0.0), 93)
+    gloss = mathnode("POWER", mathnode("MAXIMUM", glint, 0.0), 217)
     spec = plus(
-        plus(times(metal, 1.4), times(gem, 0.86)),
-        plus(times(leather, 0.26), times(socks, 0.071)),
+        plus(times(metal, 1.5), times(gem, 0.86)),
+        plus(times(leather, 0.137), times(socks, 0.039)),
     )
     pigment = blend(pigment, (1.0, 0.96, 0.91, 1), times(gloss, spec), "ADD")
-    # A secondary, broad highlight sits across the grain of the dyed locks.
+    # Across-grain highlights travel with the curved ribbons of the locks.
     tangent = node("Tangent", direction_type="UV_MAP", uv_map="")
     fibre = mathnode("ABSOLUTE", dot(tangent, reflected), 0)
     satin = times(
-        streak(rz, 0.24, 0.48, 0.18),
-        times(hair, plus(0.014, times(0.046, band(0.27, 0.08, fibre)))),
+        plus(
+            streak(rz, 0.234, 0.313, 0.045), times(0.26, streak(rz, 0.38, 0.421, 0.019))
+        ),
+        times(hair, plus(0.003, times(0.024, band(0.24, 0.071, fibre)))),
     )
     pigment = blend(pigment, (0.59, 0.55, 1.0, 1), satin, "ADD")
-    silk = times(times(streak(rz, 0.21, 0.36, 0.19), cloth), 0.043)
+    silk = times(times(streak(rz, 0.21, 0.36, 0.19), cloth), 0.017)
     pigment = blend(pigment, (1, 0.24, 0.12, 1), silk, "ADD")
     rim = band(0.61, 0.17, facing)
     strength = plus(
-        plus(times(cloth, 0.09), times(metal, 0.32)), plus(0.014, times(hair, 0.044))
+        plus(times(cloth, 0.044), times(metal, 0.3)), plus(0.012, times(hair, 0.035))
     )
     pigment = blend(pigment, (0.57, 0.42, 0.94, 1), times(rim, strength), "ADD")
     contact = node(
@@ -139,7 +149,8 @@ def cel(material):
     )
     pigment = blend(pigment, (0.42, 0.19, 0.38, 1), shadow, "MULTIPLY")
     outline = times(
-        band(0.21, 0.056, facing), mathnode("SUBTRACT", 0.81, times(face, 0.43))
+        band(0.21, 0.056, facing),
+        mathnode("SUBTRACT", 0.81, plus(times(face, 0.43), times(is_kind(1), 0.54))),
     )
     pigment = blend(pigment, (0.15, 0.065, 0.17, 1), outline, "MULTIPLY")
     cut = times(
@@ -221,14 +232,17 @@ def render(scene, folder, stem):
 
 
 def proofs(folder, regions):
+    model = sha(folder / "aster.glb")
     scene, _rig, mesh = setup(folder)
     for region in regions:
+        stems = []
         if region == "face":
             keys = mesh.data.shape_keys.key_blocks
             for key in keys[1:]:
                 frame(scene, -12, 4, "portrait")
                 key.value = 1
                 render(scene, folder, key.name)
+                stems.append(key.name)
                 key.value = 0
         else:
             views = [
@@ -244,6 +258,8 @@ def proofs(folder, regions):
             for angle, elevation in views:
                 frame(scene, angle, elevation, region)
                 render(scene, folder, f"{region}{angle}")
+                stems.append(f"{region}{angle}")
+        record(folder, region + "-views.json", stems, model)
 
 
 if __name__ == "__main__":

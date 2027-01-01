@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .binding import refine
 from .geometry import SCALE, vertex_normals, world
 from .palette import FINISH, atlas
 
@@ -145,7 +146,7 @@ def avatar(m, ids, mesh_id, targets):
     human = {name: {"node": ids[name]} for name, (_, _, hum) in m.bones.items() if hum}
     meta = {
         "name": "Aster",
-        "version": "1.1",
+        "version": "1.2",
         "authors": ["Anime Chaos"],
         "references": ["https://github.com/lee101/anime-chaos"],
         "licenseUrl": "https://vrm.dev/licenses/1.0/",
@@ -176,9 +177,33 @@ def avatar(m, ids, mesh_id, targets):
     }
 
 
-def assemble(m, path):
+def correctives(nodes, ids):
+    # Humanoid retargeters drive only the standard bones. In VRM viewers the
+    # sibling bend helpers still need to inherit part of each local rotation.
+    for side in ("left", "right"):
+        for destination, driver, weight, roll in [
+            ("Deltoid", "UpperArm", 0.45, False),
+            ("Elbow", "LowerArm", 0.5, False),
+            ("Knee", "LowerLeg", 0.5, False),
+            ("Pronation", "Hand", 0.44, True),
+            ("Radius", "Hand", 0.85, True),
+        ]:
+            entry = {"source": ids[side + driver], "weight": weight}
+            if roll:
+                entry["rollAxis"] = "X"
+            nodes[ids[side + destination]]["extensions"] = {
+                "VRMC_node_constraint": {
+                    "specVersion": "1.0",
+                    "constraint": {"roll" if roll else "rotation": entry},
+                }
+            }
+
+
+def assemble(m, path, fields=None):
     glb = GLB()
     doc = glb.doc
+    if fields:
+        doc["asset"]["extras"] = {"fittedWeights": True}
     size, color, orm = atlas(m)
     doc["images"] = [
         {"name": label, "mimeType": "image/png", "bufferView": glb.view(data)}
@@ -222,6 +247,7 @@ def assemble(m, path):
         mat = np.eye(4)
         mat[3, :3] = -world(pos)
         transforms.append(mat.flatten())
+    correctives(nodes, ids)
     mesh_id = len(nodes)
     nodes.append({"name": "Aster", "skin": 0, "mesh": 0})
     doc.update(
@@ -260,6 +286,8 @@ def assemble(m, path):
             material[:, 3] = 2 + np.ravel(p.cloth)
         values["_ASTER"].append(material)
         joints, weights = skin(p, ids)
+        if fields:
+            weights = refine(fields, p.name, pos, joints, weights, ids)
         values["JOINTS_0"].append(joints)
         values["WEIGHTS_0"].append(weights)
         for name in names:
@@ -310,7 +338,12 @@ def assemble(m, path):
         ]
         mesh["extras"]["targetNames"] = names
     doc["meshes"] = [mesh]
-    doc["extensionsUsed"] = ["VRMC_vrm", "VRMC_springBone", "VRMC_materials_mtoon"]
+    doc["extensionsUsed"] = [
+        "VRMC_vrm",
+        "VRMC_springBone",
+        "VRMC_materials_mtoon",
+        "VRMC_node_constraint",
+    ]
     doc["extensions"] = {
         "VRMC_vrm": avatar(m, ids, mesh_id, names),
         "VRMC_springBone": spring_data(m, ids),

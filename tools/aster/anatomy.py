@@ -1,6 +1,7 @@
 """Articulated hands, shins, ankle straps and the fitted underlayer."""
 
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 
 from .geometry import TAU, bell, curve, mix, rings, smooth, vec
 from .palette import canvas, paint, rgb, tile
@@ -16,13 +17,18 @@ def stockings(m):
     base = paint(
         base,
         "080914",
-        0.60 * bell(v, 0.41 + warp, 0.047)
-        + 0.27 * bell(v, 0.36 - warp, 0.018)
+        0.44 * bell(v, 0.417 + warp, 0.052)
+        + 0.23 * bell(v, 0.342 - warp, 0.024)
         + 0.23 * bell(v, 0.95, 0.052),
     )
     streak = bell(u, 0.457 + warp, 0.011 + 0.012 * bell(v, 0.17, 0.11))
     light = smooth(0.46, 0.33, v) + 0.58 * bell(v, 0.594, 0.084)
     base = paint(base, "a58274", 0.29 * streak * light)
+    base = paint(
+        base,
+        "b09391",
+        0.17 * bell(v, 0.372 + 0.014 * np.cos(TAU * u), 0.033) * bell(u, 0.485, 0.062),
+    )
     base = paint(base, "18101c", 0.72 * bell(v, 0, 0.075))
     base = paint(base, "674751", 0.28 * bell(u, 0.013, 0.006))
     tile(m, "smoke", base, "sock")
@@ -47,14 +53,41 @@ def leg(m, s, side):
             (thigh, "Quad", 743, 85),
             (shin, "Calf", 991, 71),
         ]:
-            share = bell(y, center, radius) * skin[parent]
+            anchor = smooth(887, 805, y) if parent == thigh else smooth(886, 969, y)
+            share = bell(y, center, radius) * skin[parent] * anchor
             skin[side + muscle] = share
             skin[parent] -= share
         return skin
 
-    def sock(name, keys, pigment, rows, **kwargs):
-        path = [(s * x, y, z, width, depth) for x, y, z, width, depth in keys]
-        m.sweep(side + " " + name, path, pigment, legs, n=24, rows=rows, **kwargs)
+    def sock(name, keys, pigment, rows, cap=""):
+        # Horizontal stations keep the cuff and the leg coaxial. Tilting
+        # each ring with the centerline creates creases behind the knee.
+        u, v = rings(32, rows)
+        levels = np.array(keys)
+        stations = levels[:, 1]
+        t = np.interp(v, np.linspace(0, 1, len(stations)), stations)
+        cx, y, cz, width, depth = np.moveaxis(
+            PchipInterpolator(stations, levels)(t), -1, 0
+        )
+        a = (u - 0.5) * TAU
+        dx = np.sin(a)
+        dz = np.cos(a)
+        x = cx * s + width * dx
+        z = cz + depth * dz
+        if name == "thigh-high":
+            kneecap = bell(y, 882, 20) * np.maximum(dz, 0) ** 5
+            tendon = bell(y, 915, 18) * np.maximum(dz, 0) ** 3
+            hollow = bell(y, 870, 22) * np.maximum(-dz, 0) ** 3
+            z += 2.95 * kneecap - 1.54 * tendon + 3.1 * hollow
+            inner = np.maximum(-s * dx, 0) ** 2
+            outer = np.maximum(s * dx, 0) ** 2
+            x += dx * (
+                2.7 * bell(y, 835, 24) * inner
+                + 2.9 * bell(y, 963, 41) * inner
+                + 2.57 * bell(y, 984, 45) * outer
+                - 1.4 * bell(y, 926, 22) * inner
+            )
+        m.grid(side + " " + name, vec(x, y, z), pigment, legs, cap=cap)
 
     sock(
         "thigh",
@@ -62,13 +95,13 @@ def leg(m, s, side):
             (60, 627, -1, 56, 61),
             (61, 642, 1, 58, 64),
             (62, 667, 4, 57, 61),
-            (62, 690, 6, 55.5, 58),
-            (62, 701, 7, 53.6, 55),
-            (62, 712, 7, 51, 53),
-            (62, 731, 7, 50, 52),
+            (62, 689, 6, 56, 58.5),
+            (62, 696, 6.5, 55.25, 57.4),
+            (62, 701, 7, 53.75, 55.65),
+            (62, 708, 7, 52, 54),
         ],
         "skin",
-        12,
+        18,
     )
     sock(
         "shorts",
@@ -78,25 +111,28 @@ def leg(m, s, side):
             (59, 604, -3, 49, 51),
             (60, 626, -1, 58, 63),
             (61, 644, 1, 60, 66),
+            (61, 647, 1.5, 56.75, 62.5),
         ],
         "midnight",
-        12,
+        15,
+        cap="s",
     )
     sock(
         "thigh-high",
         [
-            (62, 703, 7, 54, 56),
-            (62, 723, 8, 52, 54),
+            (62, 716, 8, 52, 54),
+            (62, 729, 8, 51.25, 53.25),
+            (62, 736, 8, 51.5, 53.5),
             (61, 760, 9, 46.5, 51),
             (58, 799, 10, 40, 45),
             (53, 839, 13, 34, 38),
             (50, 864, 14, 32.5, 35.5),
-            (49, 882, 16, 34, 36.5),
-            (48, 899, 13, 32.5, 36),
-            (48, 918, 5, 32.75, 36),
-            (49, 947, -6, 34.5, 39),
-            (50, 976, -11, 35.5, 41),
-            (50, 1000, -13, 34, 38),
+            (49, 882, 15, 34, 36),
+            (48, 899, 12, 33, 35),
+            (48, 918, 5, 32.5, 34),
+            (49, 947, -5, 34.5, 38.5),
+            (50, 976, -12, 35.5, 42),
+            (50, 1000, -14, 34.5, 39.5),
             (48, 1034, -14, 31, 33),
             (45, 1086, -15, 24, 27),
             (43, 1134, -17, 18.7, 21),
@@ -104,26 +140,33 @@ def leg(m, s, side):
             (43, 1186, -16, 19, 22),
         ],
         "smoke",
-        51,
+        72,
     )
     sock(
         "welt",
         [
-            (62, 701, 7, 54, 56),
+            (62, 700, 7, 53.2, 55.2),
+            (62, 701, 7, 54.5, 56.5),
             (62, 704, 7, 55, 57),
-            (62, 716, 8, 54, 56),
+            (62, 716, 8, 54.25, 56.25),
             (62, 725, 8, 53.5, 55),
-            (62, 735, 8, 52, 54),
+            (62, 732, 8, 52.5, 54.5),
+            (62, 734, 8, 51, 53),
         ],
         "onyx",
-        8,
+        12,
     )
-    for y, r in [(706, 55), (722, 54), (731, 53)]:
+    for y, z, r in [(706, 7.25, 55), (726, 8, 53.5)]:
         sock(
             "seam",
-            [(62, y, 7, r + 0.5, r + 2.5), (62, y + 2, 7, r + 0.4, r + 2.4)],
+            [
+                (62, y, z, r - 0.3, r + 1.7),
+                (62, y + 0.8, z, r + 0.4, r + 2.4),
+                (62, y + 2.1, z, r + 0.38, r + 2.38),
+                (62, y + 3, z, r - 0.5, r + 1.5),
+            ],
             "patent",
-            1,
+            3,
         )
 
     # Cross section follows the angle of the instep and levels out beneath the toes.
@@ -181,14 +224,14 @@ def leg(m, s, side):
             (1239, -9, 24, 32, 28),
             (1264, 9, 25, 27, 42),
             (1290, 33, 29, 23, 64),
-            (1300, 53, 31, 21, 83),
-            (1305, 76, 28, 17, 90),
-            (1308, 91, 20, 13, 90),
-            (1310, 99, 9, 8, 90),
-            (1310, 101, 1, 1, 90),
+            (1300, 53, 31.5, 21, 83),
+            (1304, 76, 29.5, 18, 90),
+            (1308, 91, 21.5, 13.5, 90),
+            (1311, 99, 12, 9, 90),
+            (1312, 102, 1, 1, 90),
         ],
         "onyx",
-        32,
+        40,
         opening=True,
     )
     shoe(
@@ -219,17 +262,36 @@ def leg(m, s, side):
         "gold",
         3,
     )
-    shoe(
-        "sole",
-        [
-            (1315, 60, 29, 42, 0),
-            (1321, 60, 29.5, 42, 0),
-            (1325, 60, 28, 40, 0),
-            (1328, 60, 26, 38, 0),
-        ],
-        "carmine",
-        5,
+    # Follow the downward rake of the instep instead of floating the
+    # platform just below the toe. The last four rows are the contact hull
+    # also used by the runtime planted-foot solver.
+    u, v = rings(32, 8)
+    a = (u - 0.5) * TAU
+    y, width, depth = np.moveaxis(
+        curve(
+            [
+                (1303, 22, 35),
+                (1309, 25.8, 39.5),
+                (1313.8, 28.3, 41.5),
+                (1316, 29, 42),
+                (1318.4, 29.5, 42),
+                (1321.921, 29.4, 41.856),
+                (1324.299, 28.4, 40.464),
+                (1326.31, 27.15, 39.2),
+                (1328, 26, 38),
+            ],
+            v,
+        ),
+        -1,
+        0,
     )
+    cx = 43 + smooth(-17, 98, 60) * 9
+    z = 60 + depth * np.cos(a)
+    x = s * cx + width * np.sin(a)
+    y -= 7 * smooth(47, 21, z) * smooth(0.65, 0.06, v)
+    tint = 0.57 + 0.43 * bell(v, 0.57, 0.14) - 0.28 * smooth(0.81, 1, v)
+    tint *= 0.13 + 0.87 * smooth(0.48, 0.63, v)
+    m.grid(side + " sole", vec(x, y, z), "satin", ankle, cap="se", tint=tint[..., None])
     m.jewel(side + " buckle", (s * 56, 1157, 1), (8, 8, 4), "gold", ankle)
     m.jewel(side + " inlay", (s * 56, 1157, 4), (4.6, 5, 2), "onyx", ankle)
 
@@ -261,12 +323,31 @@ def hand(m, s, side):
     )
     glove(
         "cuff",
-        [(435, 290, -1, 19, 19), (443, 290, -1, 18, 18), (465, 290, -1, 16, 18)],
+        [
+            (433.4, 290, -1.6, 14, 13.7),
+            (435, 290, -1.5, 16.4, 16.2),
+            (439, 290, -1.3, 17.8, 17.7),
+            (445, 290, -1, 16.95, 17.3),
+            (454, 290, -1, 16.3, 17.35),
+            (463, 290, -1, 15, 17.8),
+            (467, 290, -1, 13, 16.75),
+        ],
         "onyx",
+        n=24,
     )
     for k, x in enumerate([437, 458]):
-        r = 19 - 1.6 * k
-        glove("braid", [(x, 290, -1, r + 0.5, 20), (x + 3, 290, -1, r, 20)], "gold")
+        r = 17.85 - 1.33 * k
+        glove(
+            "braid",
+            [
+                (x - 0.9, 290, -1, r - 0.9, r - 0.6),
+                (x, 290, -1, r + 0.45, r + 1.2),
+                (x + 2, 290, -1, r + 0.3, r + 1.35),
+                (x + 3, 290, -1, r - 1, r - 0.4),
+            ],
+            "gold",
+            n=24,
+        )
     m.jewel(side + " wrist setting", (s * 452, 274, 6), (8, 4, 7), "champagne", forearm)
     m.jewel(side + " wrist stone", (s * 452, 271, 6), (5, 3, 4.7), "ruby", forearm)
     # Three darts run over the back of each glove. Stay on the palm side
@@ -316,14 +397,14 @@ def hand(m, s, side):
             return weights(
                 abs(x),
                 [
-                    (hand, a - 8, a + 8),
-                    (names[0], b - 9, b + 7),
-                    (names[1], c - 6, c + 6),
+                    (hand, a - 10, a + 10),
+                    (names[0], b - 12, b + 10.7),
+                    (names[1], c - 8.2, c + 8.6),
                     (names[2], 0, 0),
                 ],
             )
 
-        m.sweep(side + finger, path, "patent", articulate, n=10, rows=17)
+        m.sweep(side + finger, path, "patent", articulate, n=12, rows=24)
 
 
 def limbs(m):

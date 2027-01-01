@@ -52,16 +52,60 @@ def trunk(x, y, z):
 
 
 def skirt_weights(a, t):
-    """Pin the yoke, gradually hand off to adjacent sector bones over the pleats."""
+    """Share load by length along a folded panel, not just by angle."""
     phase = (a / TAU * PANELS) % PANELS
+    # Ridge-to-valley coordinates fitted by tools.aster.plisse. The
+    # side panels are cut on a different radius from the front and back.
+    front = [
+        0,
+        0.05109,
+        0.1032,
+        0.15621,
+        0.21052,
+        0.26818,
+        0.32767,
+        0.38662,
+        0.44255,
+        0.49426,
+        0.54826,
+        0.63653,
+        0.73118,
+        0.83892,
+        0.92914,
+        0.97053,
+        1,
+    ]
+    flank = [
+        0,
+        0.03473,
+        0.0701,
+        0.10647,
+        0.14516,
+        0.18937,
+        0.23871,
+        0.29078,
+        0.3419,
+        0.39007,
+        0.4438,
+        0.55927,
+        0.68111,
+        0.81415,
+        0.91443,
+        0.97116,
+        1,
+    ]
+    grid = np.linspace(0, 1, len(front))
+    d = abs((phase + 1) % 2 - 1)
+    side = np.sin(a) ** 2
+    fold = (1 - side) * np.interp(d, grid, front) + side * np.interp(d, grid, flank)
+    phase += np.where(phase % 2 <= 1, 1, -1) * (fold - d) * smooth(0.08, 0.96, t)
     out = {"hips": 1 - smooth(0.01, 0.136, t)}
     rows = weights(
         t, [("0", 0.14, 0.35), ("1", 0.38, 0.6), ("2", 0.63, 0.87), ("3", 0, 0)]
     )
     for i in range(PANELS):
         dist = np.abs((phase - i + PANELS / 2) % PANELS - PANELS / 2)
-        linear = np.maximum(0, 1 - dist)
-        mix = (0.8 * linear + 0.2 * smooth(0, 1, linear)) * (1 - out["hips"])
+        mix = np.maximum(0, 1 - dist) * (1 - out["hips"])
         for key, val in rows.items():
             out[f"Hem{i:02d}_{key}"] = mix * val
     return out

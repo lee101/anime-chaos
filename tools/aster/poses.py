@@ -4,10 +4,12 @@ import json
 import sys
 from pathlib import Path
 
+import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from provenance import record, verified
 from studio import frame, render, setup
 
 
@@ -126,10 +128,67 @@ def selections(report):
         yield "flex", extremes["flex-pct"]["sample"], 63
 
 
+def details(report):
+    peaks = report["extrema"]
+    for label, metric, joint, yaw, pitch, scale in [
+        ("collar", "shoulder-deg", "rightUpperArm", -46, 10, 0.49),
+        ("hinge", "elbow-deg", "leftLowerArm", 54, 0, 0.41),
+        ("cloth", "hem-mm", "leftUpperLeg", 58, 14, 0.72),
+        ("patella", "knee-deg", "leftLowerLeg", 71, 6, 0.37),
+        ("cuff", "knee-mm", "leftLowerLeg", 32, 15, 0.52),
+        ("blink", "blink", "head", -15, 4, 0.42),
+        ("clasp", "support-deg", "chest", 32, 8, 0.57),
+        ("pronation", "wrist-deg", "rightHand", -142, 14, 0.37),
+        ("scapula", "clavicle-deg", "rightShoulder", -139, 16, 0.62),
+        ("instep", "ankle-deg", "leftFoot", 74, 6, 0.53),
+        ("thigh", "hip-deg", "leftUpperLeg", 117, 12, 0.68),
+        ("earring", "pendant-deg", "leftEarring0", 63, 2, 0.32),
+        ("fringe", "fringe-deg", "head", -22, 7, 0.43),
+        ("knit", "flex-pct", "rightBicep", -81, 12, 0.59),
+    ]:
+        if metric not in peaks:
+            continue
+        part = peaks[metric].get("part")
+        if (
+            part
+            and joint.startswith(("left", "right"))
+            and part.startswith(("left", "right"))
+        ):
+            if part.startswith("left") != joint.startswith("left"):
+                yaw = -yaw
+            joint = part
+        yield label, peaks[metric]["sample"], joint, yaw, pitch, scale
+    # The rear three-quarter view disambiguates a pinched shoulder from an
+    # upper arm seen end-on as the far hand swings behind the torso.
+    yield "backswing", peaks["support-deg"]["sample"], "rightUpperArm", -123, 17, 0.63
+    wrist = peaks["wrist-deg"]
+    for name, angle in [("palm", -22), ("wrist", -73), ("glove", 14)]:
+        joint = wrist["part"]
+        yield (
+            name,
+            wrist["sample"],
+            joint,
+            angle if joint.startswith("right") else -angle,
+            18,
+            0.4,
+        )
+    yield "palm-back", report["contacts"]["left"], "leftHand", 95, 56, 0.35
+    yield "toe", report["contacts"]["stomp"], "leftFoot", 79, 4, 0.45
+    yield "knuckle", report["contacts"]["right"], "rightMiddleProximal", -64, 16, 0.235
+    yield "socket", report["contacts"]["smash"] - 21, "leftUpperArm", 19, 10, 0.54
+    yield "grasp", report["contacts"]["bite"], "leftHand", 89, 14, 0.39
+    yield "braid", report["contacts"]["right"], "head", 163, 19, 0.59
+
+
+def review_samples(report):
+    """Keep every rendered moment, including close-ups not in the wide shots."""
+    return {frame[1] for group in (selections, details) for frame in group(report)}
+
+
 def proofs(folder, only=None):
     scene, rig, mesh = setup(folder)
     animation = Animation(folder, rig, mesh)
-    report = json.loads((folder / "audit.json").read_text())
+    report = verified(folder)
     selected = {}
     for title, index, angle in selections(report):
         if only and title not in only:
@@ -153,7 +212,29 @@ def proofs(folder, only=None):
             scene.render.resolution_x = 1040
             scene.camera.data.ortho_scale = 2.46
         render(scene, folder, "pose-" + title)
+    for title, index, joint, angle, pitch, scale in details(report):
+        if only and "details" not in only and title not in only:
+            continue
+        selected[title] = {
+            "sample": index,
+            "azimuth": angle,
+            "joint": joint,
+            **animation.frames[index],
+        }
+        animation.pose(index)
+        bpy.context.view_layer.update()
+        frame(scene, angle, pitch)
+        scene.render.resolution_x = scene.render.resolution_y = 704
+        scene.camera.data.ortho_scale = scale
+        center = rig.matrix_world @ rig.pose.bones[joint].head
+        if joint in ("head", "leftUpperLeg", "rightUpperLeg"):
+            center.z += 0.088
+        if joint in ("leftFoot", "rightFoot"):
+            center.z -= 0.094
+        scene.camera.location += center - Vector((0, 0, (1328 - 669) / 720))
+        render(scene, folder, "pose-" + title)
     (folder / "selected.json").write_text(json.dumps(selected, indent=2) + "\n")
+    record(folder, "views.json", ["pose-" + k for k in selected], report["take"])
 
 
 if __name__ == "__main__":

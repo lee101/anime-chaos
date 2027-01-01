@@ -8,6 +8,9 @@ from pathlib import Path
 import bpy
 from mathutils import Euler, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from portable import portable
+
 
 def animate(rig, bones, name, duration, speed):
     def pose(key, pitch=0, roll=0, yaw=0):
@@ -150,6 +153,7 @@ def build(args):
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = rig
     bpy.ops.file.pack_all()
+    portable()
     bpy.ops.wm.save_as_mainfile(filepath=str(args.output.resolve()), compress=True)
     if args.preview:
         scene.render.filepath = str(args.preview.resolve())

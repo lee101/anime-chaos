@@ -1,4 +1,14 @@
-# Mio Starbell
+# Blender characters
+
+## Playable Aster
+
+Use [the rig workshop](../aster/#editable-blender-scene-and-portable-performance) to generate `Aster-Playable.blend` in Blender 4.5 LTS. No add-on, cloud account or API key is required. The packed scene contains a 60 Hz in-place performance on the playable rig, with 23 clip markers, one armature action and one facial action. Jump between markers and scrub around the contacts. The clips are independent tests, so expect cuts between them.
+
+Use the named bone collections to isolate hands, cloth, hair or corrective joints. Render with F12 in Cycles for the studio look. In the shader editor, reconnect the labeled Principled BSDF to Surface for a regular PBR view. Keep spring preview off for this baked take. For live springs, import [the VRM](../../public/aster.vrm) instead with the VRM add-on.
+
+The repository's `Aster.blend`, `Aster-source.glb` and `turntable.py` are the **older static reconstruction study**, not the playable character. See [the original design notes](../../docs/aster/).
+
+## Mio Starbell
 
 Open `Mio.blend` in Blender 4.5 with the [VRM add-on](https://github.com/saturday06/VRM-Addon-for-Blender/releases/tag/v4.10.8)
 enabled for VRM editing. The source character is Mio Starbell by V5 Games;

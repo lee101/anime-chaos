@@ -8,12 +8,58 @@ import fcl
 import numpy as np
 
 from .audit import Skin, motion
+from .geometry import SCALE
+from .provenance import verified
+from .rig import FINGERS
+
+PAIRS = (
+    "skirt:trunks",
+    "skirt:legs",
+    "torso:trunks",
+    "hands:skirt",
+    "hands:legs",
+    "hands:torso",
+    "hands:face",
+    "ponytail:torso",
+    "ponytail:arms",
+    "ponytail:hands",
+    "ponytail:face",
+    "distal:torso",
+    "distal:skirt",
+    "distal:face",
+    "left:right",
+    "curls:torso",
+    "curls:arms",
+    "curls:hands",
+    "thumbs:fingers",
+    "tips:palms",
+    "odd:even",
+    "hamstring:shin",
+    "bicep:forearm",
+    "leftLeg:rightLeg",
+    "leftArm:rightArm",
+    "earrings:torso",
+    "earrings:hands",
+    "earrings:arms",
+    "arms:straps",
+    "socket:torso",
+)
 
 
 class Surface:
-    def __init__(self, skin, parts, skip_socket=False):
+    def __init__(self, skin, parts, skip_socket=False, distal=False, subset=None):
         mask = np.isin(skin.parts_by_vertex, parts)
+        if subset is not None:
+            mask &= subset
+        if distal:
+            # Only the two outer phalanges are separate from the palm.
+            for finger, landmarks in FINGERS.items():
+                for side in ["right", "left"]:
+                    idx = skin.parts[side + finger]
+                    mask[idx] &= abs(skin.rest[idx, 0]) * SCALE >= landmarks[1][0] - 1
         faces = skin.triangles[mask[skin.triangles[:, 0]]]
+        if distal or subset is not None:
+            faces = faces[mask[faces].all(axis=1)]
         if skip_socket:
             # The proximal arm shares a welded loop with the torso.
             faces = faces[np.abs(skin.rest[faces, 0]).min(axis=1) > 0.196]
@@ -75,7 +121,7 @@ def overlap(a, b):
 def inspect(folder, step=8, checks=None, exact=None):
     skin = Skin(folder / "aster.glb")
     data, samples, matrices = motion(folder)
-    report = json.loads((folder / "audit.json").read_text())
+    report = verified(folder)
     ids = {
         s["sample"]
         for group in ["extrema", "afterImpact"]
@@ -85,6 +131,8 @@ def inspect(folder, step=8, checks=None, exact=None):
     if step > 0:
         ids.update(range(0, len(samples), step))
     if exact is not None:
+        if any(i < 0 or i >= len(samples) for i in exact):
+            raise ValueError("Sample outside the recorded clip set")
         ids = set(exact)
     ids = sorted(ids)
     groups = {
@@ -112,35 +160,68 @@ def inspect(folder, step=8, checks=None, exact=None):
         "curls": [
             name
             for name in skin.parts
-            if name.endswith((" lock 3", " lock 4")) and not name.startswith("Pony")
+            if name.endswith((" lock 3", " lock 4", " lock 7", " lock 8"))
+            and not name.startswith("Pony")
         ],
         "face": ["face", "left ear", "right ear"],
+        "earrings": [
+            name
+            for name in skin.parts
+            if name.endswith((" drop", " seed", " earring flare"))
+            and name.startswith(("left", "right"))
+        ],
     }
     for side in ["left", "right"]:
         groups[side] = [name for name in groups["hands"] if name.startswith(side)]
-    tests = [
-        "skirt:trunks",
-        "skirt:legs",
-        "torso:trunks",
-        "hands:skirt",
-        "hands:legs",
-        "hands:torso",
-        "hands:face",
-        "ponytail:torso",
-        "ponytail:arms",
-        "ponytail:hands",
-        "ponytail:face",
-        "distal:torso",
-        "distal:skirt",
-        "distal:face",
-        "left:right",
-        "curls:torso",
-        "curls:arms",
-        "curls:hands",
+    groups["thumbs"] = ["leftThumb", "rightThumb"]
+    groups["palms"] = ["left glove", "right glove"]
+    groups["fingers"] = [
+        side + k for k in FINGERS if k != "Thumb" for side in ("left", "right")
     ]
-    tests = checks or tests
+    groups["tips"] = groups["fingers"]
+    groups["odd"] = [side + k for k in ("Index", "Ring") for side in ("left", "right")]
+    groups["even"] = [
+        side + k for k in ("Middle", "Little") for side in ("left", "right")
+    ]
+    # Disjoint sections on opposite sides of a hinge can intersect even
+    # when all of its individual triangles keep their original orientation.
+    lateral = abs(skin.rest[:, 0]) * SCALE
+    level = 1328 - skin.rest[:, 1] * SCALE
+    ranges = {
+        "hamstring": level < 867,
+        "shin": level > 900,
+        "bicep": lateral < 279,
+        "forearm": lateral > 301,
+    }
+    for k in ("hamstring", "shin"):
+        groups[k] = groups["legs"]
+    for k in ("bicep", "forearm"):
+        groups[k] = groups["arms"]
+    # Include the proximal deltoid against the chest, omitting only the
+    # ring welded into the torso. Overlap the distal check by two rows.
+    groups["straps"] = [name for name in skin.parts if " strap" in name]
+    groups["socket"] = groups["arms"]
+    ranges["socket"] = lateral < 157
+    for part in groups["arms"]:
+        vertices = skin.parts[part]
+        rest = skin.rest[vertices]
+        seam = np.flatnonzero(np.linalg.norm(rest - rest[0], axis=1) < 1e-7)
+        ranges["socket"][vertices[: seam[1] + 1]] = False
+    for side in ("left", "right"):
+        groups[side + "Leg"] = [n for n in groups["legs"] if n.startswith(side)]
+        groups[side + "Arm"] = [side + " arm"]
+    tests = checks or PAIRS
+    invalid = set(tests) - set(PAIRS)
+    if invalid:
+        raise ValueError("Unknown contacts group(s): " + ", ".join(sorted(invalid)))
     surfaces = {
-        k: Surface(skin, v, k == "distal")
+        k: Surface(
+            skin,
+            v,
+            skip_socket=k == "distal",
+            distal=k in ("tips", "odd", "even"),
+            subset=ranges.get(k),
+        )
         for k, v in groups.items()
         if any(k in t.split(":") for t in tests)
     }
@@ -193,7 +274,10 @@ def inspect(folder, step=8, checks=None, exact=None):
             else "",
         )
     (folder / "contacts.json").write_text(
-        json.dumps({"frames": ids, "intersections": hits}, indent=1) + "\n"
+        json.dumps(
+            {"take": report["take"], "frames": ids, "intersections": hits}, indent=1
+        )
+        + "\n"
     )
     return any(hits.values())
 

@@ -59,6 +59,36 @@ test('the playable file is a skinned VRM 1.0 avatar with real expression and spr
   }
 })
 
+test('downloaded VRM bend and twist helpers also work without the game solver', () => {
+  const doc = JSON.parse(vrm.toString('utf8', 20, 20 + vrm.readUInt32LE(12)))
+  expect(doc.extensionsUsed).toContain('VRMC_node_constraint')
+  const { humanBones } = doc.extensions.VRMC_vrm.humanoid
+  const nodes = doc.nodes as {
+    name: string
+    children?: number[]
+    extensions?: Record<string, unknown>
+  }[]
+  for (const side of ['left', 'right']) {
+    for (const [name, driver, weight, roll] of [
+      ['Deltoid', 'UpperArm', 0.45, false],
+      ['Elbow', 'LowerArm', 0.5, false],
+      ['Knee', 'LowerLeg', 0.5, false],
+      ['Pronation', 'Hand', 0.44, true],
+      ['Radius', 'Hand', 0.85, true],
+    ] as const) {
+      const source = humanBones[side + driver].node
+      const destination = nodes.findIndex((n) => n.name === side + name)
+      expect(nodes.find((n) => n.children?.includes(source))?.children).toContain(destination)
+      expect(nodes[destination].extensions?.VRMC_node_constraint).toEqual({
+        specVersion: '1.0',
+        constraint: roll
+          ? { roll: { source, weight, rollAxis: 'X' } }
+          : { rotation: { source, weight } },
+      })
+    }
+  }
+})
+
 const base: HeroMotion = {
   x: 0,
   y: 0,
